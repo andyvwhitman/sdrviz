@@ -322,11 +322,11 @@ def test_the_app_starts_without_a_key(client):
 
 def test_the_mounts_exist(client):
     # lane M: both spellings reach the bearer-token gate (never the SPA, never a redirect)
+    # (five bad tokens from one address would lock it out, so stay under that)
     for path in ("/mcp", "/mcp/"):
-        for method in ("get", "post", "delete"):
-            response = getattr(client, method)(path, follow_redirects=False)
-            assert response.status_code == 401, (method, path)
-            assert response.headers["www-authenticate"].startswith("Bearer")
+        response = client.post(path, json={}, follow_redirects=False)
+        assert response.status_code == 401, path
+        assert response.headers["www-authenticate"].startswith("Bearer")
 
 
 def test_make_client():

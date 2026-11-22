@@ -507,7 +507,7 @@ hourly limit.
 
 ## Limits and budgets
 
-All are server settings (see [deploy/README.md](../../deploy/README.md)); the defaults are:
+All are server settings (see `deploy/README.md` in the repository); the defaults are:
 
 | Limit | Default | Setting |
 |---|---|---|

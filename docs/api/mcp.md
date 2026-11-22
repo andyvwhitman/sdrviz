@@ -215,7 +215,7 @@ All of these apply per server, in memory: a restart resets the counters.
 
 In Settings, AI ACCESS, delete the token (or `DELETE /api/mcp/tokens/{id}`). It stops working at once for every client
 that holds it; nothing else needs to change. Expired tokens stop working on their own date. To stop all MCP access,
-set `SDRVIZ_MCP_ENABLED=false` on the server and restart the api ([deploy/README.md](../../deploy/README.md)).
+set `SDRVIZ_MCP_ENABLED=false` on the server and restart the api (`deploy/README.md` in the repository).
 
 ## Troubleshooting
 

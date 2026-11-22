@@ -1,12 +1,15 @@
 # sdrviz API
 
 sdrviz records and transcribes railroad AAR radio heard by Raspberry Pi SDR receivers ("nodes"). The backend
-(FastAPI) gives a browser, or any program you write, three things:
+(FastAPI) gives a browser, or any program you write, these things:
 
 - a **REST API** under `/api` for frequencies, feeds and nodes, recordings, transit data and settings,
 - a **live WebSocket** (`/ws/live`) that pushes key-ups, channel state, transcripts, train positions, audio and
   spectrum as they happen,
-- a **node WebSocket** (`/ws/node`) that receiver nodes use to upload what they hear.
+- a **node WebSocket** (`/ws/node`) that receiver nodes use to upload what they hear,
+- **AI over the radio**: a streaming chat and a digest under `/api/ai` ([ai.md](ai.md)), and an **MCP server** at `/mcp`
+  that lets your own Claude search the transcripts ([mcp.md](mcp.md)). Both are off until the server has an Anthropic
+  key, except MCP, which needs none.
 
 Production base URL used in the examples: `https://dispatch.andyvwhitman.com`. A development server defaults to
 `http://localhost:8100`.
@@ -17,6 +20,8 @@ Production base URL used in the examples: `https://dispatch.andyvwhitman.com`. A
 | [rest.md](rest.md) | Every REST endpoint with request and response examples |
 | [live-websocket.md](live-websocket.md) | `/ws/live`: client ops, server messages, binary audio and spectrum frames, clock sync |
 | [nodes.md](nodes.md) | Running or writing a node: enrollment, `/ws/node`, commands |
+| [ai.md](ai.md) | Ask and Digest: `/api/ai` status, the chat event stream, conversations, the digest, budgets and error codes |
+| [mcp.md](mcp.md) | The owner's guide to the MCP server: tokens, Claude Code, Claude Desktop, the Claude API, limits, troubleshooting |
 | [data-model.md](data-model.md) | Entities, fields and how they relate |
 
 ## System overview
@@ -32,7 +37,11 @@ flowchart LR
         SRV --> AUD[(Ogg audio files)]
         SRV --> ASR[Transcriber]
         ASR --> DB
+        SRV --> AI[AI: chat, digest, MCP tools]
+        AI --> DB
     end
+    AI -. "key set: Ask and Digest" .-> CLAUDE[Anthropic API]
+    CLIENT[Claude Code, Desktop or API] -- "/mcp: bearer token" --> SRV
     SRV -- "/ws/live: JSON messages, PCM audio, spectrum" --> APP[Your application]
     APP -- "/api: REST, JSON" --> SRV
     ADMIN[Admin] -- "/api/nodes: keys and commands" --> SRV
@@ -40,7 +49,8 @@ flowchart LR
 
 Nodes decode the AAR channels assigned to them and send key-ups and audio. The server turns each transmission into
 a live event, saves it as an Ogg Opus recording, and transcribes it. Your application reads the results over REST
-and listens live over `/ws/live`.
+and listens live over `/ws/live`. The AI features read the same data through ten read-only tools: the built-in Ask
+panel calls Claude with the server's key, and an MCP client calls the tools with its own.
 
 FastAPI's interactive OpenAPI pages are at `/api/docs` and `/api/redoc`, and the schema is `/api/openapi.json`. (`/docs`
 is this documentation, shown inside the app.)
@@ -81,7 +91,7 @@ use the recording `started_at`. See [live-websocket.md](live-websocket.md#clock-
 | 410 | Recording audio has expired | `{"detail": "..."}` |
 | 422 | Validation | a string `detail` for checks written by hand, otherwise FastAPI's list form (below) |
 | 423 / 429 | Login lockout / rate limit | `{"detail": "..."}` plus a `Retry-After` header (seconds) |
-| 503 | Transit is turned off (some `/api/transit` calls) | `{"detail": "transit is turned off"}` |
+| 503 | Transit is turned off (some `/api/transit` calls), or AI is off or out of budget (`/api/ai`) | `{"detail": "transit is turned off"}`; AI refusals add a `code` ([ai.md](ai.md#errors)) |
 
 FastAPI validation errors look like this:
 
@@ -92,7 +102,8 @@ FastAPI validation errors look like this:
 A client should accept `detail` as either a string or a list.
 
 **Roles.** There are two: `viewer` (read, listen, change your own view) and `admin` (everything else). Every `/api`
-endpoint except `/api/auth/*` needs a session. See [auth.md](auth.md).
+endpoint except `/api/auth/*` needs a session. See [auth.md](auth.md). `/mcp` is separate: it takes a bearer token
+only ([mcp.md](mcp.md)).
 
 ## Quick start
 

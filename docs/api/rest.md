@@ -7,7 +7,8 @@ column below says who may call it. Bodies are JSON. Conventions (ids, times, err
 
 Contents: [Auth](#auth) · [Frequencies and assignments](#frequencies-and-assignments) · [Feeds](#feeds) ·
 [Nodes](#nodes) · [Recordings](#recordings) · [Live state](#live-state-and-system) ·
-[Trains and transit](#trains-and-transit) · [Geo](#geo) · [Receiver](#receiver-settings) · [Replay clock](#replay-clock)
+[Trains and transit](#trains-and-transit) · [Geo](#geo) · [Receiver](#receiver-settings) · [Replay clock](#replay-clock) ·
+[AI](#ai) · [MCP tokens](#mcp-tokens)
 
 | Role | Meaning |
 |---|---|
@@ -398,3 +399,20 @@ The one LAN `rtl_tcp` receiver (feed `feed-live`). Admin only.
 Returns the same shape as `GET /api/sim`. `scenario_feed` is the node the scenario is about; the server no longer
 switches anybody's listened node, so a client that wants it sends the `listen` op itself. With the replay off the
 real Eastern clock cannot be moved, so a jump has no effect on the time.
+
+## AI
+
+Ask and the digest live under `/api/ai` and are documented in [ai.md](ai.md): `GET /api/ai/status`, `POST
+/api/ai/chat` (a server-sent event stream), `GET /api/ai/conversations`, `GET` and `DELETE
+/api/ai/conversations/{id}`, `GET` and `POST /api/ai/digest`, and `GET /api/ai/usage` (admin). All need a session.
+
+## MCP tokens
+
+Admin only. They manage the bearer tokens for the MCP server ([mcp.md](mcp.md)); the full description is in
+[mcp.md](mcp.md#create-a-token) and [auth.md](auth.md#mcp-bearer-tokens).
+
+| Call | Result |
+|---|---|
+| `GET /api/mcp/tokens` | `[{"id": 3, "name": "laptop", "prefix": "sdrviz_mcp_AbCdEf", "created_at": "...", "last_used_at": null, "expires_at": "..."}]`, newest first |
+| `POST /api/mcp/tokens` `{"name": "laptop", "expires_days": 90}` | `201 {"id", "name", "prefix", "token", "expires_at"}`; `name` is 1 to 60 characters, `expires_days` is 30, 90, 365 or null. `token` is shown only in this response |
+| `DELETE /api/mcp/tokens/{id}` | `204`; `404 {"detail": "No such token"}` |

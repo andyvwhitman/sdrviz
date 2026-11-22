@@ -27,6 +27,11 @@ describe("docsSlug", () => {
 });
 
 describe("pages", () => {
+  it("puts the AI and MCP pages after nodes and before the data model", () => {
+    const files = Object.fromEntries(["data-model", "mcp", "ai", "nodes", "rest", "README"].map((n) => [`../docs/api/${n}.md`, `# ${n}`]));
+    expect(pagesFrom(files).map((p) => p.slug)).toEqual(["readme", "rest", "nodes", "ai", "mcp", "data-model"]);
+  });
+
   it("orders README first, then the rail order, then the rest A to Z; the title is the H1", () => {
     const pages = pagesFrom({
       "../docs/api/zeta.md": "# Zeta page",

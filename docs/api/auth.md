@@ -1,7 +1,8 @@
 # Authentication and roles
 
-sdrviz uses one shared password per role and a signed session cookie. There are no user accounts, API tokens or
-OAuth. Receiver nodes do not use this at all; they have their own credentials ([nodes.md](nodes.md)).
+sdrviz uses one shared password per role and a signed session cookie. There are no user accounts or OAuth. Receiver
+nodes do not use this at all; they have their own credentials ([nodes.md](nodes.md)). The one exception to the
+session is the MCP server at `/mcp`, which uses bearer tokens (below).
 
 ## Auth flow
 
@@ -100,6 +101,29 @@ The role is decided by which password you send.
 | Transit sources | `GET`, `POST`, `PUT`, `DELETE` under `/api/transit/sources`, and `POST /api/transit/sources/{id}/refresh` |
 
 Every one answers `403 {"detail": "Admin only"}` to a viewer and `401` without a session.
+
+## The browser id
+
+The first call to `GET /api/ai/status` or `POST /api/ai/chat` adds a random `ai_owner` value to the session cookie
+(the cookie's JSON body becomes, for example, `{"user": "viewer", "ai_owner": "9c1f..."}`). It is what ties AI
+conversations to a browser: there are no accounts, so another browser or a cleared cookie sees none of them. It is not
+a login and gives no rights. Programs must keep the cookie jar between calls, including the updated `Set-Cookie`
+([ai.md](ai.md#conversations)).
+
+## MCP bearer tokens
+
+`/mcp` does not use the session cookie. It takes `Authorization: Bearer sdrviz_mcp_...` and nothing else.
+
+- **Who creates them.** Only an admin: Settings, AI ACCESS, or `POST /api/mcp/tokens` (admin session). `GET
+  /api/mcp/tokens` lists them (name, first 16 characters, created, last used, expiry; never the secret) and `DELETE
+  /api/mcp/tokens/{id}` revokes one. A viewer gets `403 {"detail": "Admin only"}`.
+- **What a token is.** `sdrviz_mcp_` plus 43 random URL-safe characters. The server stores only its SHA-256 hash, so a
+  lost token cannot be recovered; it can only be replaced. It may expire after 30, 90 or 365 days, or never.
+- **What it opens.** `/mcp` and nothing else: the ten read-only tools and one prompt ([mcp.md](mcp.md)). A token sent to
+  any `/api` route is `401`, and a session cookie sent to `/mcp` is `401`.
+- **Failures.** No or bad token: `401 {"detail": "Invalid or missing token"}` with `WWW-Authenticate: Bearer`. Over
+  60 calls a minute on one token: `429` with `Retry-After`. Repeated bad tokens from one address are locked out by the
+  same limiter as login attempts (below).
 
 ## Rate limiting and lockout
 

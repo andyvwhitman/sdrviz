@@ -6,7 +6,7 @@
 import { Marked, type Tokens } from "marked";
 
 /** The order of the pages in the rail (the table in docs/api/README.md). Files not listed follow, A to Z. */
-const PAGE_ORDER = ["README", "auth", "rest", "live-websocket", "nodes", "data-model"];
+const PAGE_ORDER = ["README", "auth", "rest", "live-websocket", "nodes", "ai", "mcp", "data-model"];
 
 export interface DocPage {
   slug: string;

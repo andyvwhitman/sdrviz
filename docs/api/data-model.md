@@ -17,6 +17,7 @@ erDiagram
     FEED ||--o{ RECORDING : "heard by"
     NODE ||--o{ RECORDING : "heard by"
     FEED ||--o{ FEED_ACK : "faults acknowledged"
+    AI_CONVERSATION ||--o{ AI_MESSAGE : holds
 
     FREQUENCY {
         string id PK
@@ -186,6 +187,31 @@ Table `recording`. One saved transmission; kept forever, only the audio file exp
 
 The API adds `audio_url` (`/api/recordings/{id}/audio`, or null). The server-side file path is not exposed. Audio is
 Ogg Opus; the retention limit is set by the server (default 90 days or 10 GB, whichever bites first).
+
+## AI tables
+
+Five tables added with the AI features ([ai.md](ai.md), [mcp.md](mcp.md)). None is returned as a row by the API; the
+endpoints shape their contents. They are created at startup and exist even when AI is off.
+
+| Table | One row is | Fields |
+|---|---|---|
+| `ai_conversation` | A chat conversation | `id` (uuid hex), `owner` (the browser id from the session cookie), `role` (`viewer` or `admin` at creation), `title` (first 60 characters of the first question), `model`, `prompt_version` (a conversation is pinned to both), `turns`, `created_at`, `updated_at` |
+| `ai_message` | One message of the exchange with Claude, stored as the API sent it | `conversation_id`, `seq` (order), `role` (`user`, `assistant`, `system`), `content` (JSON: text, or blocks including tool calls and results), `citations` (JSON, on the last assistant message of a turn), `created_at` |
+| `ai_digest` | One digest attempt for a window | `window_hours` (1 or 3), `since`, `until`, `generated_at`, `state` (`done`, `quiet`, `failed`), `body` (JSON: headline, topics, quality_note), `stats` (JSON), `input_hash` (of the transcripts it was made from), `model`, `error`, `cost_usd` |
+| `ai_usage` | One paid call to Claude | `at`, `kind` (`chat` or `digest`), `model`, `conversation_id`, the four token counts (`input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`), `cost_usd`. The daily budgets are sums of this table since Eastern midnight |
+| `mcp_token` | An MCP bearer token | `name`, `prefix` (first 16 characters), `sha256` (unique; the token itself is never stored), `created_at`, `last_used_at` (updated at most once a minute), `expires_at` |
+
+`ai_message.conversation_id` refers to `ai_conversation.id`. Conversations (with their messages) and digests are deleted
+after `SDRVIZ_AI_RETENTION_DAYS` (30) without use; `ai_usage` and `mcp_token` are not swept.
+
+### Transcript search index
+
+`recording_fts` is an SQLite FTS5 virtual table over `recording.transcript` (external content, `content_rowid` is
+`recording.id`, tokenizer `porter unicode61 remove_diacritics 2`). It indexes only recordings whose `transcript_state`
+is `done`, and database triggers keep it in step on insert, update and delete. At startup the server creates it and
+its triggers if missing and fills it from the existing recordings (the log says "recording_fts created and
+backfilled with N transcripts"). It also adds an index on `recording (frequency_id, started_at)`. The `search_transcripts` tool queries it;
+there is no REST endpoint for it.
 
 ## Other stored data
 

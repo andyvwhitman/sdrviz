@@ -8,6 +8,7 @@
   import { nodesStore } from "$lib/stores/nodes.svelte";
   import { shell } from "$lib/stores/shell.svelte";
   import type { TransitSource } from "$lib/types/sources";
+  import AiAccessCard from "./AiAccessCard.svelte";
   import BackendPanel from "./BackendPanel.svelte";
   import DocsCard from "./DocsCard.svelte";
   import NodesSection from "./NodesSection.svelte";
@@ -52,6 +53,7 @@
 
   <section class="st-col st-col--backend">
     <DocsCard />
+    <AiAccessCard />
     <BackendPanel {stats} {radio} {sources} {now} failed={statsFailed} />
   </section>
 </div>

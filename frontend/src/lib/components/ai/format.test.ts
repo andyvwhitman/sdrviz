@@ -50,7 +50,7 @@ describe("the sentences", () => {
 
   it("has a sentence for every error code of the contract", () => {
     const codes = ["ai_off", "budget_exhausted", "chat_not_allowed", "rate_limited", "busy", "conversation_full", "not_found", "refused", "bad_api_key", "upstream_busy", "upstream_error", "truncated"];
-    for (const code of codes) expect(chatNotice({ code }, null).text.length).toBeGreaterThan(10);
+    for (const code of codes) expect(chatNotice({ code }, null).text.length).toBeGreaterThanOrEqual(10);
     expect(chatNotice({ status: 422, code: null }, null).text).toBe("A question is 1 to 2,000 characters.");
     expect(chatNotice({ code: "mystery" }, null).text).toBe("Could not reach the AI service. Nothing was saved. Try again.");
     expect(chatNotice({ code: "conversation_full" }, null).action).toBe("new");

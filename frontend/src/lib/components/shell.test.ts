@@ -39,6 +39,21 @@ describe("the shells", () => {
     expect(read("components/TitleBlock.svelte")).not.toContain("{clock}");
   });
 
+  it("mount the one AI panel, and the bar carries its two controls and the A key", () => {
+    for (const shell of ["AppShell", "PageShell"]) expect(read(`components/${shell}.svelte`)).toContain("<AiPanel />");
+    const bar = read("components/ShellBar.svelte");
+    expect(bar).toContain("<AiChip />");
+    expect(bar).toContain('<AiChip variant="phone" />');
+    expect(bar).toContain("ai.handleKey");
+  });
+
+  it("let the map controls clear the docked AI panel", () => {
+    const map = readFileSync(join(__dirname, "..", "..", "screens", "map", "map.css"), "utf8");
+    for (const selector of [".mp-ctl", ".mp-terms", ".mp-cursor"]) {
+      expect(map).toMatch(new RegExp(`^\\${selector} \\{ position: absolute; right: calc\\(24px \\+ var\\(--pn-w, 0px\\) \\+ var\\(--ai-inset, 0px\\)\\);`, "m"));
+    }
+  });
+
   it("keep no floating key-up markers", () => {
     const bar = read("components/ShellBar.svelte");
     expect(bar).not.toContain("KEYED");

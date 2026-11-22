@@ -492,7 +492,10 @@ export class AiStore {
 
   /** NEW: clears the thread and forgets the open conversation; the draft stays */
   newConversation(): void {
-    if (this.streaming) return;
+    if (!this.streaming) this.resetThread();
+  }
+
+  private resetThread(): void {
     this.conversationId = null;
     this.title = null;
     this.messages = [];
@@ -631,7 +634,7 @@ export class AiStore {
       if (!this.draft) this.draft = user.text;
       if (code === "conversation_full") this.full = true;
       else if (code === "not_found") {
-        this.newConversation();
+        this.resetThread();
         this.threadNotice = notice;
       } else {
         const title = code === "budget_exhausted" ? "LIMIT REACHED" : code === "chat_not_allowed" ? "ADMIN ONLY" : "AI OFF";

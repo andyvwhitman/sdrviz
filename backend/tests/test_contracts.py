@@ -221,9 +221,10 @@ def test_execute_turns_tool_errors_into_outcomes(client):
         assert fragment in outcome.text, (name, outcome.text)
 
 
-def test_execute_hides_internal_errors(client, caplog):
-    # a stub query function raises NotImplementedError: that is an internal error, not the model's mistake
+def test_execute_hides_internal_errors(client, caplog, monkeypatch):
+    # a query function that blows up is an internal error, not the model's mistake
     rt = client.app.state.rt
+    monkeypatch.setattr(registry.recordings, "list_frequencies", lambda session: 1 / 0)
     outcome = execute("list_frequencies", {}, engine=rt.ro_engine, transit=None, now=NOW)
     assert outcome == ToolOutcome("internal error in list_frequencies", True, {})
 
@@ -316,7 +317,7 @@ def test_seed_recordings(tmp_path):
 def test_the_app_starts_without_a_key(client):
     rt = client.app.state.rt
     assert rt.ai.client is None and not rt.ai.enabled
-    assert client.get("/api/ai/status").status_code == 404  # lane B adds it
+    assert client.get("/api/ai/status").json()["reason"] == "no_api_key"  # lane B
 
 
 def test_the_mounts_exist(client):

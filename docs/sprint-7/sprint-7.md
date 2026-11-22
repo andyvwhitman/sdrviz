@@ -231,10 +231,14 @@ Digest input (Q produces, A consumes, B hashes):
            "by_frequency": [{"freq": "amtk-k-tower", "label": "K TOWER", "tx": 600, "airtime_s": 3300.2}]},
  "groups": [{"freq": "amtk-k-tower", "label": "K TOWER", "use": "terminal",
              "rows": [{"id": 41207, "t": "14:05", "text": "...", "x": 3}]}],
+ "recordings": [{"id": 41207, "time": "2026-11-22T14:05:09-05:00", "freq": "amtk-k-tower", "label": "K TOWER"}],
  "input_hash": "sha256 hex of the canonical JSON of groups"}
 ```
 
 `x` (repeat count) appears only when above 1. Caps: 40,000 characters of row text for 1 h, 100,000 for 3 h.
+`recordings` (added by decision 99) lists every row id in `groups`, with its full local time, in the citation item
+shape without `verified`. It is a lookup for building topic chips: it is **not** sent to the model and **not** part
+of `input_hash`.
 
 ### Interface 3: tables (`backend/app/ai/models.py`, L0)
 
@@ -355,7 +359,10 @@ DIGEST_SCHEMA: dict
 @dataclass(frozen=True)
 class DigestResult:
     body: dict      # {"headline": str, "topics": [{"title", "summary", "frequency_ids", "first_at", "last_at",
-                    #   "recording_ids", "confidence"}], "quality_note": str}; ids not in the input already dropped
+                    #   "recording_ids", "recordings", "confidence"}], "quality_note": str}; ids not in the input
+                    #   already dropped. "recordings" (decision 99): [{"id", "time", "freq", "label"}] in
+                    #   recording_ids order, filled from digest_input["recordings"] after the call; DIGEST_SCHEMA
+                    #   (what the model returns) keeps recording_ids only.
     usage: Usage
     model: str
 class DigestFailed(Exception): ...          # refusal, max_tokens, invalid JSON, upstream error (message says which)
@@ -416,7 +423,10 @@ Digest object:
  "age_s": 340, "fresh": true, "state": "done", "model": "claude-opus-5-5",
  "headline": "Slow order near CP Landover; two MARC holds at Union Station",
  "topics": [{"title": "...", "summary": "...", "frequency_ids": ["amtk-k-tower"], "first_at": "...", "last_at": "...",
-             "recording_ids": [41207, 41213], "confidence": "medium"}],
+             "recording_ids": [41207, 41213],
+             "recordings": [{"id": 41207, "time": "2026-11-22T14:05:09-05:00", "freq": "amtk-k-tower", "label": "K TOWER"},
+                            {"id": 41213, "time": "2026-11-22T14:06:40-05:00", "freq": "amtk-k-tower", "label": "K TOWER"}],
+             "confidence": "medium"}],
  "quality_note": "About 1 in 10 transmissions too garbled to use.",
  "stats": {"transmissions": 1890, "with_text": 1380, "noise": 41, "used": 1210, "omitted": 0, "pending": 3,
            "by_frequency": [{"freq": "amtk-k-tower", "label": "K TOWER", "tx": 600, "airtime_s": 3300.2}]}}
@@ -668,7 +678,7 @@ Role: frontend engineer (Sonnet). After D (and L0 for the contract); builds agai
 Owns: `frontend/src/lib/api/ai.ts` (typed calls), `frontend/src/lib/api/sse.ts` (parser for `fetch` response
 streams), `frontend/src/lib/stores/ai.svelte.ts`, `frontend/src/lib/components/ai/` (the panel and its parts),
 `frontend/src/lib/components/ShellBar.svelte`, `AppShell.svelte` and `PageShell.svelte` (the panel control and
-mount only); tests `sse.test.ts`, `citations.test.ts`, `ai.test.ts` (store), and the shell test update.
+mount only), `frontend/src/screens/map/map.css` (the `--ai-inset` offset rule only, decision 100); tests `sse.test.ts`, `citations.test.ts`, `ai.test.ts` (store), and the shell test update.
 
 Done when: `npm run check`, `vitest` and `npm run build` pass; the SSE parser handles events split across chunks,
 several events in one chunk, `: ping` comments and a stream that ends after `error`; `[rec:ID]` markers become chips
@@ -807,4 +817,13 @@ was found; the 1 h and 3 h digests read sensibly on real traffic and ignore phan
 
 ## Status
 
-Planned 2026-11-22. Lanes not started.
+Planned 2026-11-22. L0 and D merged (8e76272, 934eba3).
+
+Changes after the freeze:
+
+- 2026-11-22, decision 99: digest topics gain `recordings: [{id, time, freq, label}]` beside `recording_ids`
+  (additive). Q adds the `recordings` lookup to the digest input; A fills topic `recordings` from it; B serves the
+  body unchanged; U1 builds topic chips from it.
+- 2026-11-22, decision 100: U1 also owns `frontend/src/screens/map/map.css`, for one rule only: the map's
+  `.mp-ctl`, `.mp-terms` and `.mp-cursor` shift left by `var(--ai-inset, 0px)`, which the AI panel sets on `:root`
+  to `var(--ai-w)` while it is open on desktop and to `0px` when closed (direction.md, panel box).

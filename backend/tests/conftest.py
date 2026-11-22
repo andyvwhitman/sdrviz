@@ -15,6 +15,24 @@ PASSWORD = "test-password"
 os.environ.setdefault("SDRVIZ_TRANSCRIBER", "none")  # tests never load a speech model
 
 
+@pytest.fixture(autouse=True)
+def no_anthropic_key(request, monkeypatch):
+    """No test reaches the Anthropic API: the key is removed from the environment unless the test is `live_ai`."""
+    if request.node.get_closest_marker("live_ai") is None:
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.delenv("SDRVIZ_ANTHROPIC_API_KEY", raising=False)
+
+
+def pytest_collection_modifyitems(config, items):
+    """`live_ai` tests run only when asked for with -m live_ai."""
+    if "live_ai" in (config.getoption("-m") or ""):
+        return
+    skip = pytest.mark.skip(reason="live_ai: run with -m live_ai and a key")
+    for item in items:
+        if item.get_closest_marker("live_ai"):
+            item.add_marker(skip)
+
+
 @pytest.fixture(scope="session")
 def template_db(tmp_path_factory) -> Path:
     settings = Settings()

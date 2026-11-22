@@ -7,11 +7,12 @@ import logging
 from sqlalchemy.engine import Engine
 from sqlmodel import col, delete
 
+from .ai.service import AiService
 from .audio.cache import AudioStore
 from .audio.prefetch import Prefetcher
 from .audio.synth import missing_tools
 from .config import Settings
-from .db import create_schema, make_engine, open_session, seed_if_empty
+from .db import create_schema, make_engine, make_readonly_engine, open_session, seed_if_empty
 from .live import protocol
 from .live.hub import Client, Hub
 from .live.listen import Listening
@@ -50,6 +51,8 @@ class Runtime:
         create_schema(self.db)
         if seed_if_empty(self.db, settings):
             log.info("seeded %s", settings.database_file)
+        self.ro_engine: Engine = make_readonly_engine(settings.database_file)  # every AI and MCP tool call reads here
+        self.ai = AiService(settings, self.db)
 
         self.nodes = NodeRegistry(self.db, settings.public_url)  # remote receiver nodes (docs/node-protocol.md)
         self.nodes.migrate()
@@ -110,6 +113,7 @@ class Runtime:
             self.engine.start(self.hub)
         self.radio.start()
         self.transcription.start()
+        self.ai.start()
         self._retention = asyncio.create_task(retention.run_forever(self), name="retention")
         self._sweeper = asyncio.create_task(self._sweep_holds(), name="listen-holds")
         if not self.settings.sim:  # the replay engine sends the ticks otherwise
@@ -161,6 +165,8 @@ class Runtime:
         if self.transit:
             await self.transit.stop()
         self.hub.close_all()
+        await self.ai.stop()
+        self.ro_engine.dispose()
         self.db.dispose()
 
     # --- state ---------------------------------------------------------------

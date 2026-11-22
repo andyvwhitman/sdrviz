@@ -11,6 +11,8 @@ websockets==17.4  # fake node and agent client; uvicorn uses it for the server s
 httpx==0.28.1
 tzdata==2025.2  # America/New_York on slim images that have no system zone files
 gtfs-realtime-bindings==3.0.0
+anthropic==2.12.0  # Ask and the digest (Sprint 7); imported only in app/ai/client.py
+mcp==2.3.0  # the MCP server at /mcp (Sprint 7)
 # Test and lint
 pytest==9.2.0
 ruff==0.17.4

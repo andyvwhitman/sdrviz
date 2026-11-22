@@ -11,14 +11,17 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .auth import ADMIN, SESSION_COOKIE, LoginLimiter, require_session
 from .config import REPO_ROOT, Settings
+from .mcp import build_mcp_app
 from .origin import OriginCheck
 from .routers import (
+    ai,
     auth,
     feeds,
     frequencies,
     geo,
     live,
     lofar,
+    mcp_tokens,
     node_ws,
     nodes,
     radio,
@@ -33,7 +36,7 @@ from .runtime import Runtime
 log = logging.getLogger("sdrviz")
 
 # recordings comes first: GET /frequencies/activity must be matched before GET /frequencies/{id}
-PROTECTED = (recordings, system, radio, sim, frequencies, feeds, trains, transit, geo, lofar)
+PROTECTED = (recordings, system, radio, sim, frequencies, feeds, trains, transit, geo, lofar, ai)
 FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 
 
@@ -41,6 +44,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     if settings.production and (problems := settings.production_problems()):
         raise RuntimeError("refusing to start a public site: " + "; ".join(problems))
+
+    # The MCP server reads the runtime lazily: it exists only once the lifespan has started.
+    mcp_mount = build_mcp_app(lambda: app.state.rt, settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -53,7 +59,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.production and not settings.admin_password:
             log.warning("SDRVIZ_ADMIN_PASSWORD is not set: the one password gives admin rights to every visitor")
         log.info("sdrviz backend ready: sim clock %s at %sx", rt.clock.now(), rt.clock.speed)
-        yield
+        async with mcp_mount.lifespan():
+            yield
         await rt.stop()
 
     app = FastAPI(
@@ -81,10 +88,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for module in PROTECTED:
         api.include_router(module.router, dependencies=[Depends(require_session)])
     api.include_router(nodes.router, dependencies=[ADMIN])  # the node fleet, keys and commands: admin only
+    api.include_router(mcp_tokens.router, dependencies=[ADMIN])  # create and revoke MCP tokens: admin only
     app.include_router(api)
     app.include_router(live.router)
     app.include_router(node_ws.router)
 
+    app.mount("/mcp", mcp_mount.app)  # before the static mount, which would otherwise answer every path
     if Path(FRONTEND_DIST).is_dir():
         app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
     return app

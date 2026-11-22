@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .transit.sources import SourceConfig
@@ -15,7 +16,7 @@ MIN_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="SDRVIZ_")
+    model_config = SettingsConfigDict(env_prefix="SDRVIZ_", populate_by_name=True)
 
     password: str = "sdrviz"  # the viewer password: read and listen
     # The admin password: nodes, sources, frequencies, assignments, settings. Unset: the one password above is admin.
@@ -63,6 +64,38 @@ class Settings(BaseSettings):
     whisper_threads: int = 2  # leave the other cores of a small server to the web app
     audio_retention_days: int = 90
     audio_max_gb: float = 10.0
+
+    # AI over the radio (Sprint 7). No key: Ask and the digest are off, everything else works as before.
+    anthropic_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("ANTHROPIC_API_KEY", "SDRVIZ_ANTHROPIC_API_KEY")
+    )
+    ai_model: str = "claude-opus-5-5"  # chat
+    ai_digest_model: str = "claude-opus-5-5"  # digest
+    ai_chat_effort: str = "medium"  # output_config.effort for the chat route
+    ai_digest_effort: str = "low"
+    ai_chat_daily_usd: float = 2.00  # 0 turns chat off
+    ai_digest_daily_usd: float = 1.00  # 0 turns digest generation off
+    ai_question_max_usd: float = 0.50  # one question stops here
+    ai_chat_viewers: bool = True  # False: admin only
+    ai_chat_per_hour: int = 20  # per browser
+    ai_max_tool_steps: int = 8
+    ai_conversation_max_turns: int = 30
+    ai_retention_days: int = 30  # conversations and digests
+    ai_digest_fresh_min: int = 15
+    mcp_enabled: bool = True  # False: /mcp is 404
+    mcp_calls_per_minute: int = 60  # per token
+
+    @field_validator("anthropic_api_key", mode="before")
+    @classmethod
+    def _blank_key_is_no_key(cls, value: object) -> object:
+        """Compose passes an unset variable as ''; that means no key."""
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @property
+    def ai_key_set(self) -> bool:
+        return self.anthropic_api_key is not None
 
     @property
     def production(self) -> bool:

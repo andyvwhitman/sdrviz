@@ -12,9 +12,11 @@ from sqlalchemy import event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine, select
 
+from .ai import models as _ai_tables  # noqa: F401  (registers the AI and MCP token tables)
 from .config import Settings
 from .models import Assignment, Feed, FeedAck, FeedEvent, Frequency, Prefs, Transmission
 from .nodes import models as _node_tables  # noqa: F401  (registers the node tables for create_all)
+from .queries.fts import ensure_recording_fts
 from .recordings import models as _recording_tables  # noqa: F401  (registers the recording table)
 from .sim.detector import detector_fields
 from .sim.timefmt import iso_from_offset
@@ -43,6 +45,20 @@ def make_engine(path: Path) -> Engine:
     return engine
 
 
+def make_readonly_engine(path: Path) -> Engine:
+    """A second engine on the same file that cannot write: every tool call from Ask and MCP reads through it."""
+    engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+
+    @event.listens_for(engine, "connect")
+    def _pragmas(dbapi_connection, _record) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA query_only=ON")
+        cursor.execute("PRAGMA busy_timeout=2000")
+        cursor.close()
+
+    return engine
+
+
 def open_session(engine: Engine) -> Session:
     # Rows read for the live world stay usable after the session closes.
     return Session(engine, expire_on_commit=False)
@@ -62,6 +78,7 @@ def create_schema(engine: Engine) -> None:
         _assign_from_hears(engine)
     _add_recording_node_id(engine)
     _drop_old_prefs_columns(engine)
+    ensure_recording_fts(engine)
 
 
 def _drop_old_prefs_columns(engine: Engine) -> None:

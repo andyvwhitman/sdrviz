@@ -70,3 +70,8 @@ def test_bad_key_from_the_engine_turns_ai_off(viewer, turns):
 def test_cross_origin_post_is_refused(viewer):
     response = viewer.post("/api/ai/chat", json={"text": "hi"}, headers={"Origin": "https://evil.example"})
     assert response.status_code == 403
+
+
+def test_mcp_url_follows_the_public_url(settings):
+    with make_client(settings, public_url="http://staging.example.org:8100/") as client:
+        assert client.get("/api/ai/status").json()["mcp"]["url"] == "http://staging.example.org:8100/mcp"

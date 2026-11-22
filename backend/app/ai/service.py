@@ -16,7 +16,6 @@ from .client import make_client
 
 log = logging.getLogger(__name__)
 
-MCP_URL = "https://dispatch.andyvwhitman.com/mcp"
 WINDOWS = (1, 3)
 
 
@@ -127,5 +126,5 @@ class AiService:
             "windows": list(WINDOWS),
             "fresh_min": s.ai_digest_fresh_min,
             "spend": spend,
-            "mcp": {"enabled": s.mcp_enabled, "url": MCP_URL},
+            "mcp": {"enabled": s.mcp_enabled, "url": f"{s.public_url.rstrip('/')}/mcp"},
         }

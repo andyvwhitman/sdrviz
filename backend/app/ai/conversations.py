@@ -28,7 +28,7 @@ def new_fields(owner: str, role: str, text: str, model: str, prompt_version: str
 
 
 def sweep(session: Session, now: datetime, retention_days: int) -> int:
-    """Delete conversations (with their messages) and digests older than the retention. Returns conversations deleted."""
+    """Delete conversations (with their messages) and digests older than the retention. Returns the count."""
     cutoff = now - timedelta(days=retention_days)
     old = session.exec(select(AiConversation.id).where(col(AiConversation.updated_at) < cutoff)).all()
     if old:
@@ -146,7 +146,12 @@ def display(session: Session, conversation: AiConversation) -> dict:
     for row in rows:
         if row.role == "user" and not _is_tool_result(row.content):
             messages.append(
-                {"role": "user", "text": _text_of(row.content), "citations": [], "created_at": local_iso(row.created_at)}
+                {
+                    "role": "user",
+                    "text": _text_of(row.content),
+                    "citations": [],
+                    "created_at": local_iso(row.created_at),
+                }
             )
         elif row.role == "assistant":
             if not messages or messages[-1]["role"] != "assistant":

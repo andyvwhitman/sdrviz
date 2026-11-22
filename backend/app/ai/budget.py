@@ -50,7 +50,12 @@ def daily_totals(session: Session, since: datetime) -> list[dict]:
         day[f"{row.kind}_usd"] += row.cost_usd
         day["calls"] += 1
     return [
-        {"date": date, "chat_usd": round(d["chat_usd"], 4), "digest_usd": round(d["digest_usd"], 4), "calls": d["calls"]}
+        {
+            "date": date,
+            "chat_usd": round(d["chat_usd"], 4),
+            "digest_usd": round(d["digest_usd"], 4),
+            "calls": d["calls"],
+        }
         for date, d in sorted(days.items(), reverse=True)
     ]
 

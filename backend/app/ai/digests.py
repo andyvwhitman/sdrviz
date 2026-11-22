@@ -93,7 +93,8 @@ def _touch(db: Engine, row_id: int, now: datetime) -> dict:
 
 def _gate(db: Engine, svc: AiService, now: datetime) -> None:
     with open_session(db) as session:
-        svc.refuse_if_budget_gone(budget_reason(session, "digest", svc.settings.ai_digest_daily_usd, now), "digest", now)
+        reason = budget_reason(session, "digest", svc.settings.ai_digest_daily_usd, now)
+        svc.refuse_if_budget_gone(reason, "digest", now)
 
 
 def _build_input(ro_engine: Engine, window: int, now: datetime) -> dict:
@@ -122,9 +123,9 @@ async def _make(svc: AiService, window: int, ro_engine: Engine) -> dict:
     good, failed = await asyncio.to_thread(read)
     if good and (now_db - good["generated_at"]).total_seconds() < fresh_min * 60:
         return as_object(good)
-    if failed and (now_db - failed["generated_at"]).total_seconds() < FAILED_RETRY_S:
-        if not good or failed["generated_at"] > good["generated_at"]:
-            return stale_or_fail(good, failed["error"] or "the last attempt failed")
+    failed_recently = failed and (now_db - failed["generated_at"]).total_seconds() < FAILED_RETRY_S
+    if failed_recently and (not good or failed["generated_at"] > good["generated_at"]):
+        return stale_or_fail(good, failed["error"] or "the last attempt failed")
 
     data = await asyncio.to_thread(_build_input, ro_engine, window, now)
     if good and good["input_hash"] == data["input_hash"]:

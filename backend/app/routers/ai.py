@@ -104,7 +104,8 @@ def _prepare(rt: Runtime, body: ChatIn, owner: str, role: str) -> Plan:
                     409, "conversation_full", "This conversation has reached its limit. Start a new one."
                 )
         if conversation is not None:
-            return Plan(conversation.id, conversation.title, False, conversations.history(session, conversation.id), None)
+            past = conversations.history(session, conversation.id)
+            return Plan(conversation.id, conversation.title, False, past, None)
         conversations.sweep(session, now.astimezone(UTC), settings.ai_retention_days)
         fields = conversations.new_fields(
             owner, role, body.text, settings.ai_model, prompts.PROMPT_VERSION, now.astimezone(UTC)

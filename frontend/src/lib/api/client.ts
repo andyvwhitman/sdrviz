@@ -73,7 +73,7 @@ const del = <T = void>(path: string, query?: Query) => request<T>("DELETE", path
 const patch = <T = Json>(path: string, body: unknown) => request<T>("PATCH", path, body);
 
 /** The verbs, for API modules that live in their own file (see api/nodes.ts). */
-export const http = { get, post, patch };
+export const http = { get, post, patch, del };
 
 export const api = {
   auth: {

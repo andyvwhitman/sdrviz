@@ -30,7 +30,8 @@ class SimOut(BaseModel):
 
 
 class JumpIn(BaseModel):
-    """Move the replay clock. A scenario names the node it is about (`scenario_feed` in the answer); `speed: 0` freezes the clock."""
+    """Move the replay clock. A scenario names the node it is about (`scenario_feed` in the answer);
+    `speed: 0` freezes the clock."""
 
     scenario: ScenarioName | None = None
     clock: str | None = None

@@ -105,11 +105,13 @@ def _parse(message, digest_input: dict) -> dict:
         raise DigestFailed(f"the digest did not match the schema ({exc.error_count()} errors)") from exc
 
     known_ids, known_freqs = _input_ids(digest_input)
+    by_id = {r["id"]: r for r in digest_input.get("recordings", [])}
     topics = []
     for topic in body.topics:
         item = topic.model_dump()
         item["recording_ids"] = [i for i in item["recording_ids"] if i in known_ids]
         item["frequency_ids"] = [f for f in item["frequency_ids"] if f in known_freqs]
+        item["recordings"] = [by_id[i] for i in item["recording_ids"] if i in by_id]  # decision 99
         topics.append(item)
     return {"headline": body.headline, "topics": topics, "quality_note": body.quality_note}
 
@@ -121,6 +123,8 @@ async def generate_digest(client, settings: Settings, digest_input: dict) -> Dig
         body = {"headline": f"Quiet: {used} usable transmissions", "topics": [], "quality_note": ""}
         return DigestResult(body, Usage(model), model)
 
+    # The model sees window, stats and groups only; `recordings` is joined back in after the call.
+    prompt_input = {key: digest_input[key] for key in ("window", "stats", "groups") if key in digest_input}
     fallback = {"betas": [FALLBACK_BETA], "fallbacks": "default"} if model in FALLBACK_MODELS else {}
     try:
         message = await client.beta.messages.create(
@@ -131,7 +135,7 @@ async def generate_digest(client, settings: Settings, digest_input: dict) -> Dig
                 "format": {"type": "json_schema", "schema": DIGEST_SCHEMA},
             },
             system=[{"type": "text", "text": DIGEST_PROMPT, "cache_control": {"type": "ephemeral"}}],
-            messages=[{"role": "user", "content": json.dumps(digest_input, ensure_ascii=False, separators=(",", ":"))}],
+            messages=[{"role": "user", "content": json.dumps(prompt_input, ensure_ascii=False, separators=(",", ":"))}],
             **fallback,
         )
     except Exception as exc:

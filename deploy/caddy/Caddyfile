@@ -9,6 +9,21 @@
 		Referrer-Policy "same-origin"
 	}
 
+	# Streams: no buffering for the chat SSE and for MCP (streamable HTTP). These stay above `handle /api/*`.
+	handle /api/ai/* {
+		reverse_proxy api:8100 {
+			flush_interval -1
+		}
+	}
+	handle /mcp* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy api:8100 {
+			flush_interval -1
+		}
+	}
+
 	# Caddy proxies WebSocket upgrades without extra configuration.
 	handle /api/* {
 		reverse_proxy api:8100

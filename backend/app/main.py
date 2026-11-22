@@ -94,6 +94,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(node_ws.router)
 
     app.mount("/mcp", mcp_mount.app)  # before the static mount, which would otherwise answer every path
+    # the exact URL too, so the mount does not redirect it to /mcp/
+    app.add_route("/mcp", mcp_mount.app, methods=["GET", "POST", "DELETE", "OPTIONS"])
     if Path(FRONTEND_DIST).is_dir():
         app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
     return app

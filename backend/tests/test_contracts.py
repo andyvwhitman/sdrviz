@@ -316,7 +316,7 @@ def test_seed_recordings(tmp_path):
 def test_the_app_starts_without_a_key(client):
     rt = client.app.state.rt
     assert rt.ai.client is None and not rt.ai.enabled
-    assert client.get("/api/ai/status").status_code == 404  # lane B adds it
+    assert client.get("/api/ai/status").json()["reason"] == "no_api_key"  # lane B
 
 
 def test_the_mounts_exist(client):

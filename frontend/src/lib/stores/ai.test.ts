@@ -56,7 +56,9 @@ function stubFetch(): void {
 }
 
 const posts = (): number => calls.filter((c) => c === "POST /api/ai/digest").length;
-const settle = (): Promise<void> => vi.advanceTimersByTimeAsync(0);
+const settle = async (): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(0);
+};
 
 function setVisibility(state: "visible" | "hidden"): void {
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });

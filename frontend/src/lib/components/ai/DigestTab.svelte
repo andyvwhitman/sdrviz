@@ -147,7 +147,7 @@
                   <h3 class="dg-title">{topic.title}</h3>
                   <div class="dg-meta">
                     <span class="dg-freqs">
-                      {#each topic.frequency_ids as freq, n (freq)}{#if n > 0}<span class="dg-dot"> &middot; </span>{/if}<a
+                      {#each topic.frequency_ids as freq, n (freq)}{#if n > 0}<span class="dg-dot">&middot;</span>{/if}<a
                           class="dg-freq"
                           href={frequencyHref(freq)}
                           onclick={(e) => followFreq(e, freq)}>{labelOf(freq)}</a
@@ -245,6 +245,7 @@
   .dg-freqs { font: 500 var(--fs-11)/1.4 var(--font-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); }
   .dg-freq, .dg-tl { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-faint); text-underline-offset: 3px; }
   .dg-freq:hover, .dg-tl:hover { color: var(--ink); }
+  .dg-dot { margin: 0 6px; }
   .dg-time { font: 400 var(--fs-11)/1.4 var(--font-data); color: var(--ink-2); }
   .dg-conf { display: inline-flex; align-items: center; gap: 2px; }
   .dg-conf i { width: 6px; height: 6px; box-shadow: inset 0 0 0 1px var(--line-faint); }

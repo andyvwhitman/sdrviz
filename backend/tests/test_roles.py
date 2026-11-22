@@ -227,7 +227,9 @@ def test_public_url_host_counts_as_the_same_origin(settings):
     behind_proxy = settings.model_copy(update={"public_url": "http://dispatch.example"})
     with TestClient(create_app(behind_proxy)) as test_client:
         test_client.post("/api/auth/login", json={"password": PASSWORD})
-        ok = test_client.post("/api/auth/login", json={"password": PASSWORD}, headers={"Origin": "http://dispatch.example"})
+        ok = test_client.post(
+            "/api/auth/login", json={"password": PASSWORD}, headers={"Origin": "http://dispatch.example"}
+        )
         assert ok.status_code == 204
 
 

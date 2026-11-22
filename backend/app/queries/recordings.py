@@ -169,7 +169,9 @@ def list_transmissions(
         fail("order must be oldest or newest")
     conditions = _filters(since, until, frequency_ids)
     by_time = (
-        (Recording.started_at, Recording.id) if order == "oldest" else (col(Recording.started_at).desc(), col(Recording.id).desc())
+        (Recording.started_at, Recording.id)
+        if order == "oldest"
+        else (col(Recording.started_at).desc(), col(Recording.id).desc())
     )
     stmt = select(Recording).where(*conditions, Recording.transcript_state == "done").order_by(*by_time)
     lookup = Lookup(session)
@@ -226,7 +228,9 @@ def get_conversation(session: Session, recording_id: int, window_s: int) -> dict
             dropped += 1
         else:
             rows.append(recording_row(recording, lookup))
-    pending = session.exec(select(func.count()).select_from(Recording).where(*conditions, Recording.transcript_state == "pending")).one()
+    pending = session.exec(
+        select(func.count()).select_from(Recording).where(*conditions, Recording.transcript_state == "pending")
+    ).one()
     return {**_envelope(rows, 0, since, until, pending, dropped), "anchor": anchor.id}
 
 

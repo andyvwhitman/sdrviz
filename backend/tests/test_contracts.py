@@ -221,9 +221,10 @@ def test_execute_turns_tool_errors_into_outcomes(client):
         assert fragment in outcome.text, (name, outcome.text)
 
 
-def test_execute_hides_internal_errors(client, caplog):
-    # a stub query function raises NotImplementedError: that is an internal error, not the model's mistake
+def test_execute_hides_internal_errors(client, caplog, monkeypatch):
+    # a query function that blows up is an internal error, not the model's mistake
     rt = client.app.state.rt
+    monkeypatch.setattr(registry.recordings, "list_frequencies", lambda session: 1 / 0)
     outcome = execute("list_frequencies", {}, engine=rt.ro_engine, transit=None, now=NOW)
     assert outcome == ToolOutcome("internal error in list_frequencies", True, {})
 

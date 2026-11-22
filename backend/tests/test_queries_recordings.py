@@ -40,8 +40,10 @@ def test_list_frequencies(session):
 
 
 def test_list_transmissions_drops_and_counts_noise(session):
-    result = recordings.list_transmissions(session, order="oldest", include_noise=False, limit=50, **everything(session))
-    assert ENVELOPE <= set(result)
+    result = recordings.list_transmissions(
+        session, order="oldest", include_noise=False, limit=50, **everything(session)
+    )
+    assert set(result) >= ENVELOPE
     assert "match" not in result
     texts = [r["text"] for r in result["rows"]]
     assert "Thank you." not in texts and "We'll be right back." not in texts
@@ -68,9 +70,7 @@ def test_limit_reports_omitted(session):
 
 
 def test_frequency_filter(session):
-    result = recordings.list_transmissions(
-        session, NOW - timedelta(hours=5), NOW, ["csx-road"], "oldest", False, 50
-    )
+    result = recordings.list_transmissions(session, NOW - timedelta(hours=5), NOW, ["csx-road"], "oldest", False, 50)
     assert {r["freq"] for r in result["rows"]} == {"csx-road"}
 
 
@@ -97,7 +97,9 @@ def test_search_never_returns_noise_and_survives_hostile_text(session):
 
 
 def test_search_time_and_frequency_bounds(session):
-    result = recordings.search_transcripts(session, "Landover", NOW - timedelta(minutes=100), NOW, ["amtk-k-tower"], "oldest", 25)
+    result = recordings.search_transcripts(
+        session, "Landover", NOW - timedelta(minutes=100), NOW, ["amtk-k-tower"], "oldest", 25
+    )
     assert [r["freq"] for r in result["rows"]] == ["amtk-k-tower"] * 2
     assert result["rows"][0]["time"] < result["rows"][1]["time"]
     recent = recordings.search_transcripts(session, "Landover", NOW - timedelta(minutes=50), NOW, None, "oldest", 25)
@@ -107,7 +109,12 @@ def test_search_time_and_frequency_bounds(session):
 
 
 def test_get_recordings(session):
-    ids = [r["id"] for r in recordings.list_transmissions(session, order="oldest", include_noise=False, limit=3, **everything(session))["rows"]]
+    ids = [
+        r["id"]
+        for r in recordings.list_transmissions(
+            session, order="oldest", include_noise=False, limit=3, **everything(session)
+        )["rows"]
+    ]
     result = recordings.get_recordings(session, [ids[1], 999_999, ids[0]])
     assert [r["id"] for r in result["rows"]] == [ids[1], ids[0]]
     assert result["missing"] == [999_999]
@@ -119,7 +126,9 @@ def test_get_recordings(session):
 def test_full_text_is_longer_than_list_text(tmp_path):
     engine, _ = make_db(tmp_path)
     with Session(engine) as session:
-        long = add_recording(session, transcript=" ".join(f"word{i}" for i in range(150)), started_at=NOW - timedelta(minutes=5))
+        long = add_recording(
+            session, transcript=" ".join(f"word{i}" for i in range(150)), started_at=NOW - timedelta(minutes=5)
+        )
         row = recordings.list_transmissions(session, NOW - timedelta(hours=1), NOW, None, "oldest", False, 5)["rows"][0]
         assert len(row["text"]) == 280 and row["text_truncated"]
         full = recordings.get_recordings(session, [long.id])["rows"][0]
@@ -240,7 +249,10 @@ def test_500_rows_report_truncated(tmp_path):
 def test_fit_drops_rows_from_the_end_to_stay_under_the_cap(tmp_path):
     engine, _ = make_db(tmp_path)
     with Session(engine) as session:
-        ids = [add_recording(session, transcript=f"Amtrak {2000 + i} " + " ".join(f"w{j}" for j in range(450))).id for i in range(20)]
+        ids = [
+            add_recording(session, transcript=f"Amtrak {2000 + i} " + " ".join(f"w{j}" for j in range(450))).id
+            for i in range(20)
+        ]
         result = recordings.get_recordings(session, ids)
     assert len(json.dumps(result, separators=(",", ":"))) > MAX_RESULT_CHARS  # 20 x 2,000 characters
     fitted = fit(result)

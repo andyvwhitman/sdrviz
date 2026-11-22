@@ -22,7 +22,7 @@ def _cap(window_hours: int) -> int:
 
 
 def _collapse(rows: list[Recording]) -> list[dict]:
-    """Chronological rows of one frequency; repeats of the same words within REPEAT_GAP fold into the first, with `x`."""
+    """Chronological rows of one frequency; repeats of the same words within REPEAT_GAP fold into the first (`x`)."""
     kept: list[dict] = []
     last_seen: dict[str, tuple[dict, datetime]] = {}  # normalised text -> (its kept row, when it was last heard)
     for r in rows:
@@ -81,6 +81,17 @@ def build_digest_input(session: Session, window_hours: int, until: datetime) -> 
 
     omitted = _drop_oldest(groups, {r.id: r.started_at for r in recordings}, _cap(window_hours))
     groups = [g for g in groups if g["rows"]]
+    by_id = {r.id: r for r in recordings}
+    cited = [
+        {
+            "id": row["id"],
+            "time": local_iso(by_id[row["id"]].started_at),
+            "freq": g["freq"],
+            "label": g["label"],
+        }
+        for g in groups
+        for row in g["rows"]
+    ]
     canonical = json.dumps(groups, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return {
         "window": {"hours": window_hours, "since": local_iso(since), "until": local_iso(until)},
@@ -102,6 +113,7 @@ def build_digest_input(session: Session, window_hours: int, until: datetime) -> 
             ],
         },
         "groups": groups,
+        "recordings": cited,  # not part of input_hash: it is derived from the rows in groups
         "input_hash": hashlib.sha256(canonical.encode()).hexdigest(),
     }
 

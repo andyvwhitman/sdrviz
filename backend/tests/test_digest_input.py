@@ -27,7 +27,7 @@ def said(session, minutes_ago, text, freq="amtk-k-tower", **fields):
 def test_shape_and_stats(session):
     seed_recordings(session, NOW)
     result = build_digest_input(session, 3, NOW)
-    assert set(result) == {"window", "stats", "groups", "input_hash"}
+    assert set(result) == {"window", "stats", "groups", "recordings", "input_hash"}
     assert result["window"]["hours"] == 3 and result["window"]["until"] == "2026-11-22T14:05:09-05:00"
     assert result["window"]["since"] == "2026-11-22T11:05:09-05:00"
     stats = result["stats"]
@@ -92,3 +92,20 @@ def test_the_same_rows_give_the_same_hash(session):
     said(session, 1, "A new transmission.")
     assert build_digest_input(session, 3, NOW)["input_hash"] != one["input_hash"]
     assert build_digest_input(session, 1, NOW)["input_hash"] != one["input_hash"]
+
+
+def test_recordings_lists_every_row_id_with_its_full_time(session):
+    said(session, 40, "Tower call one.")
+    said(session, 30, "CSX call.", freq="csx-road")
+    said(session, 20, "Tower call two.")
+    result = build_digest_input(session, 1, NOW)
+    row_ids = {r["id"] for g in result["groups"] for r in g["rows"]}
+    assert {r["id"] for r in result["recordings"]} == row_ids and len(result["recordings"]) == 3
+    entry = next(r for r in result["recordings"] if r["freq"] == "csx-road")
+    assert entry == {"id": entry["id"], "time": "2026-11-22T13:35:09-05:00", "freq": "csx-road", "label": "CSX ROAD"}
+    # not hashed: the hash depends on groups only
+    import hashlib
+    import json
+
+    canonical = json.dumps(result["groups"], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    assert result["input_hash"] == hashlib.sha256(canonical.encode()).hexdigest()

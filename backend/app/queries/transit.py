@@ -60,9 +60,9 @@ def _scheduled_trips(transit: TransitService, number: str, day: date, now: datet
             continue
         active = feed.services_on(day)
         for trip_id, trip in feed.trips.items():
-            if trip.number and _number(trip.number) == number and trip.service_id in active:
-                if full := transit.trip(provider.gid(trip_id), now, day):
-                    found.append(full)
+            runs = trip.number and _number(trip.number) == number and trip.service_id in active
+            if runs and (full := transit.trip(provider.gid(trip_id), now, day)):
+                found.append(full)
     return found[:MAX_TRIPS]
 
 

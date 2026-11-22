@@ -6,16 +6,19 @@
   import * as fmt from "$lib/hud/fmt";
   import { compactChips, headerChips, type ChipSpec } from "$lib/hud/chips";
   import { transitChips } from "$lib/hud/transitChips";
+  import { onMount } from "svelte";
   import { carryGlobals, params } from "$lib/params";
   import { followLink, router } from "$lib/router.svelte";
   import { parseUtcOffset } from "$lib/time";
   import { link } from "$lib/stores/link.svelte";
   import { live } from "$lib/stores/live.svelte";
+  import { ai } from "$lib/stores/ai.svelte";
   import { session } from "$lib/stores/session.svelte";
   import { transit } from "$lib/stores/transit.svelte";
   import { ui } from "$lib/stores/ui.svelte";
   import { viewport } from "$lib/stores/viewport.svelte";
   import { navFor, type Route } from "../../routes";
+  import AiChip from "./ai/AiChip.svelte";
   import HeaderChips from "./HeaderChips.svelte";
   import HeaderNav from "./HeaderNav.svelte";
 
@@ -53,6 +56,8 @@
   const phoneReady = $derived(tabs.filter((r) => r.layout === "page" || r.phone === "page").sort((a, b) => Number(b.layout === "page") - Number(a.layout === "page")));
   const needsWider = $derived(tabs.filter((r) => !phoneReady.includes(r)));
   let menuOpen = $state(false);
+  // the AI panel reads its status once a shell is on screen (a session exists)
+  onMount(() => ai.start());
   const globals = $derived(carryGlobals(router.search));
   const hrefOf = (path: string): string => path + (globals ? `?${globals}` : "");
   // a tab chosen from the menu closes it
@@ -62,6 +67,8 @@
   });
 </script>
 
+<svelte:window onkeydown={(event) => ai.handleKey(event)} />
+
 <header class="hud-header" class:hud-header--narrow={narrow} class:hud-header--sticky={sticky}>
   <div class="hud-header__left">
     <span class="hud-mark">SDRVIZ</span>
@@ -70,9 +77,13 @@
   <!-- under 900 these two stay in the document (the Q-Y and F keys) but not on screen -->
   <div class="hud-header__nav"><HeaderNav /></div>
   <div class="hud-header__right">
-    <HeaderChips {chips} {clock} reconnecting={linkDown} />
+    <HeaderChips {chips} {clock} reconnecting={linkDown}>
+      <span class="ai-rule" aria-hidden="true"></span>
+      <AiChip />
+    </HeaderChips>
   </div>
   <div class="hud-header__phone">
+    <AiChip variant="phone" />
     <button class="hud-clock" type="button" onclick={() => ui.toggleUtc()} title="Click to switch between local time and UTC">{clock.slice(0, 5)}</button>
     <button class="hud-menu" type="button" aria-expanded={menuOpen} aria-label="Menu" onclick={() => (menuOpen = !menuOpen)}>
       <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M0 1H20M0 7H20M0 13H20" stroke="currentColor" stroke-width="1.5" /></svg>
@@ -94,6 +105,7 @@
 
 <style>
   .hud-header__nav { display: block; }
+  .ai-rule { width: 1px; height: 16px; background: var(--line-faint); flex: none; }
   .hud-header__phone { display: none; }
   .hud-menu { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -12px; border: 0; background: none; color: var(--ink); cursor: pointer; }
 
@@ -109,5 +121,7 @@
     .hud-header__nav, .hud-header__right { display: none; }
     .hud-header__phone { display: flex; align-items: center; margin-left: auto; gap: 4px; }
     .hud-header--narrow :global(.hud-screen-name) { display: inline; }
+    /* the screen name gives way first, so the AI button and the clock keep their room */
+    :global(.hud-screen-name) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
 </style>

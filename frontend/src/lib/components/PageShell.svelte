@@ -5,6 +5,7 @@
    */
   import type { Snippet } from "svelte";
   import type { Route } from "../../routes";
+  import AiPanel from "./ai/AiPanel.svelte";
   import ShellBar from "./ShellBar.svelte";
   import ShellFooter from "./ShellFooter.svelte";
 
@@ -22,6 +23,7 @@
   </main>
   <ShellFooter {route} sticky />
 </div>
+<AiPanel />
 
 <style>
   .pg { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg-void); }

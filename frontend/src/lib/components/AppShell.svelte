@@ -5,6 +5,7 @@
    */
   import type { Snippet } from "svelte";
   import type { Route } from "../../routes";
+  import AiPanel from "./ai/AiPanel.svelte";
   import ShellBar from "./ShellBar.svelte";
   import ShellFooter from "./ShellFooter.svelte";
   import Stage from "./Stage.svelte";
@@ -29,3 +30,4 @@
 </main>
 
 <ShellFooter {route} />
+<AiPanel />

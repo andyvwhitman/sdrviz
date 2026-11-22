@@ -1,5 +1,6 @@
 <script lang="ts">
   /** System chips, the solo count, clock and the fullscreen button: the right side of the header. */
+  import type { Snippet } from "svelte";
   import { audio } from "$lib/stores/audio.svelte";
   import { ui } from "$lib/stores/ui.svelte";
   import type { ChipSpec } from "$lib/hud/chips";
@@ -10,8 +11,10 @@
     clock: string;
     /** the link is down: add the RECONNECTING chip */
     reconnecting?: boolean;
+    /** controls that sit between the system chips and the clock (the AI chip) */
+    children?: Snippet;
   }
-  let { chips, clock, reconnecting = false }: Props = $props();
+  let { chips, clock, reconnecting = false, children }: Props = $props();
 
   const label = $derived(ui.fullscreen ? "Exit fullscreen" : "Fullscreen");
 
@@ -31,6 +34,7 @@
 {/each}
 {#if reconnecting}<Chip text="RECONNECTING" kind="offline" />{/if}
 {#if audio.soloCount}<Chip text="SOLO {audio.soloCount}" kind="active" />{/if}
+{@render children?.()}
 <button class="hud-clock" title="Toggle UTC" onclick={() => ui.toggleUtc()}>{clock}</button>
 <button
   class="chip chip--icon"

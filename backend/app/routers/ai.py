@@ -6,7 +6,7 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request, Response
@@ -15,6 +15,7 @@ from pydantic import BaseModel, StringConstraints
 
 from ..ai import budget, chat, conversations, digests, prompts
 from ..ai.models import AiUsage
+from ..ai.pricing import Usage
 from ..ai.service import AiError, AiService
 from ..auth import ADMIN, CurrentRole
 from ..db import open_session
@@ -113,6 +114,20 @@ def _prepare(rt: Runtime, body: ChatIn, owner: str, role: str) -> Plan:
         return Plan(fields["id"], fields["title"], restarted, [], fields)
 
 
+def _usage_row(plan: Plan, usage: Usage, now: datetime) -> AiUsage:
+    return AiUsage(
+        at=now,
+        kind="chat",
+        model=usage.model,
+        conversation_id=plan.conversation_id,
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        cache_read_tokens=usage.cache_read_tokens,
+        cache_write_tokens=usage.cache_write_tokens,
+        cost_usd=usage.cost_usd,
+    )
+
+
 def _persist(rt: Runtime, plan: Plan, data: dict) -> float:
     """Store a finished turn and its usage row in one transaction. Returns the cost."""
     now = rt.ai.now().astimezone(UTC)
@@ -121,21 +136,19 @@ def _persist(rt: Runtime, plan: Plan, data: dict) -> float:
         conversations.store_turn(
             session, plan.conversation_id, plan.new_fields, data["new_messages"], data.get("citations"), now
         )
-        session.add(
-            AiUsage(
-                at=now,
-                kind="chat",
-                model=usage.model,
-                conversation_id=plan.conversation_id,
-                input_tokens=usage.input_tokens,
-                output_tokens=usage.output_tokens,
-                cache_read_tokens=usage.cache_read_tokens,
-                cache_write_tokens=usage.cache_write_tokens,
-                cost_usd=usage.cost_usd,
-            )
-        )
+        session.add(_usage_row(plan, usage, now))
         session.commit()
     return usage.cost_usd
+
+
+def _record_usage(rt: Runtime, plan: Plan, usage: Usage | None) -> None:
+    """Decision 104: an error or an abandoned turn stores no messages but its billed usage still counts. A turn
+    that was billed nothing writes no row."""
+    if usage is None or not usage.cost_usd:
+        return
+    with open_session(rt.db) as session:
+        session.add(_usage_row(plan, usage, rt.ai.now().astimezone(UTC)))
+        session.commit()
 
 
 async def _produce(rt: Runtime, plan: Plan, owner: str, text: str) -> None:
@@ -144,6 +157,8 @@ async def _produce(rt: Runtime, plan: Plan, owner: str, text: str) -> None:
     svc: AiService = rt.ai
     put = plan.queue.put_nowait
     release = lambda: svc.in_flight.discard(owner)  # noqa: E731
+    billed: list[Usage] = []  # the running total, newest last; written once, whichever way the turn ends
+    settled = False  # the usage row is already written (done) or deliberately not wanted
 
     async def execute_tool(name: str, args: dict):
         return await asyncio.to_thread(
@@ -153,9 +168,12 @@ async def _produce(rt: Runtime, plan: Plan, owner: str, text: str) -> None:
     try:
         put(("start", {"conversation_id": plan.conversation_id, "title": plan.title, "restarted": plan.restarted}))
         sent_citations = False
-        async for event in chat.run_turn(svc.client, rt.settings, plan.history, text, svc.now(), execute_tool):
+        async for event in chat.run_turn(
+            svc.client, rt.settings, plan.history, text, svc.now(), execute_tool, billed.append
+        ):
             if event.kind == "done":
                 cost = await asyncio.to_thread(_persist, rt, plan, event.data)
+                settled = True  # _persist wrote the row in the same transaction as the messages
                 release()  # before the client sees `done`, so its next question is not "busy"
                 if not sent_citations and event.data.get("citations"):
                     put(("citations", {"items": event.data["citations"]}))
@@ -165,6 +183,8 @@ async def _produce(rt: Runtime, plan: Plan, owner: str, text: str) -> None:
                 if event.data.get("code") == "bad_api_key":
                     svc.bad_key = True
                     log.error("Anthropic refused the API key: AI is off until restart")
+                settled = True
+                _record_usage(rt, plan, event.data.pop("usage", None) or (billed[-1] if billed else None))
                 release()
                 put(("error", event.data))
                 return
@@ -178,6 +198,11 @@ async def _produce(rt: Runtime, plan: Plan, owner: str, text: str) -> None:
         release()
         put(("error", {"code": "upstream_error", "message": "Something went wrong answering that. Try again."}))
     finally:
+        if not settled and billed:  # cancelled, crashed or ended without done or error
+            try:
+                _record_usage(rt, plan, billed[-1])
+            except Exception:
+                log.exception("could not record the usage of an abandoned chat turn")
         release()
         put(None)
 

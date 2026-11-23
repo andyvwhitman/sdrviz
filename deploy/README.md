@@ -44,7 +44,8 @@ Ask, the digest and the MCP server ship with the app. Without an Anthropic API k
 panel says so) and everything else works. MCP does not need the key: it only reads the database for the person who
 connects ([docs/api/mcp.md](../docs/api/mcp.md)).
 
-**Turn AI on.** Add the key to the server's `deploy/.env` (mode 0600, never in git) and restart the api container:
+**Turn AI on.** Add the key to the server's `deploy/.env` (mode 0600, never in git) and recreate the api container. Use a dedicated Console workspace key with a monthly
+spend limit, so the account itself caps the cost. `docker compose restart api` does not re-read `.env`; `up -d` does:
 
 ```sh
 echo 'ANTHROPIC_API_KEY=sk-ant-...' >> deploy/.env     # on the server; your own key
@@ -53,7 +54,7 @@ docker compose up -d api                               # recreates the api conta
 
 Then check `GET /api/ai/status`: `"enabled": true`. Never put the key in the repository, in `compose.yml`, in
 `.env.example` or in an image. An empty value counts as no key. If Anthropic rejects the key, AI turns itself off (`reason:
-"bad_api_key"`) until the api restarts. To turn AI off again, remove the line and restart the api.
+"bad_api_key"`) until the api is recreated. To turn AI off again, remove the line (or empty it) and run `docker compose up -d api`.
 
 Compose supplies a default for every setting below, so none has to be in `.env`. A variable set in `.env` replaces its
 default. The settings are read by the api container as `SDRVIZ_*` variables (the key as `ANTHROPIC_API_KEY`).

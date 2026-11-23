@@ -48,8 +48,12 @@ CITATION = re.compile(r"\[rec:(\d+)(?:@[\d:]+)?\]")
 _DROPPED_BEFORE_FALLBACK = {"thinking", "redacted_thinking", "tool_use"}
 
 
-def _error(code: str, message: str) -> ChatEvent:
-    return ChatEvent("error", {"code": code, "message": message})
+def _error(code: str, message: str, usage: Usage | None = None) -> ChatEvent:
+    """`usage` is what Anthropic billed so far this turn; the route records it (decision 104) and does not send it."""
+    data: dict = {"code": code, "message": message}
+    if usage is not None:
+        data["usage"] = usage
+    return ChatEvent("error", data)
 
 
 def _block_dict(block) -> dict:
@@ -153,10 +157,17 @@ def _skipped_results(tool_uses: list, reason: str) -> list[dict]:
 
 
 async def run_turn(
-    client, settings: Settings, history: list[dict], user_text: str, now: datetime, execute_tool: ExecuteTool
+    client,
+    settings: Settings,
+    history: list[dict],
+    user_text: str,
+    now: datetime,
+    execute_tool: ExecuteTool,
+    on_usage: Callable[[Usage], None] | None = None,
 ) -> AsyncIterator[ChatEvent]:
     """history: the conversation's stored messages, oldest first, verbatim. new_messages starts with the user turn
-    and the time system message, then every assistant and tool_result message of this turn."""
+    and the time system message, then every assistant and tool_result message of this turn.
+    on_usage gets the running total after each billed step, so a caller that is cancelled mid-turn still knows it."""
     new_messages: list[dict] = [{"role": "user", "content": user_text}, time_message(now)]
     citable = _citable_from_history(history)
     usage = Usage(settings.ai_model)
@@ -189,11 +200,13 @@ async def run_turn(
                 message = await stream.get_final_message()
         except Exception as exc:  # the typed chain is mapped in client.classify_error
             log.warning("Claude call failed: %s: %s", type(exc).__name__, exc)
-            yield _error(*classify_error(exc))
+            yield _error(*classify_error(exc), usage if usage.cost_usd else None)
             return
 
         step_usage = usage_of(message, settings.ai_model)
         usage = usage + step_usage
+        if on_usage:
+            on_usage(usage)
         log.info(
             "ai step %d: in=%d out=%d cache_read=%d cache_write=%d stop=%s",
             step,
@@ -206,14 +219,14 @@ async def run_turn(
 
         # Gates before anything is stored or run: a refused turn and a truncated tool input never execute tools.
         if message.stop_reason == "refusal":
-            yield _error("refused", "Claude declined to answer this question.")
+            yield _error("refused", "Claude declined to answer this question.", usage)
             return
         if message.stop_reason == "max_tokens":
-            yield _error("truncated", "The answer was cut off before it finished. Ask a narrower question.")
+            yield _error("truncated", "The answer was cut off before it finished. Ask a narrower question.", usage)
             return
         content = replay_content(message.content)
         if not content:
-            yield _error("upstream_error", "Claude returned an empty answer. Try again.")
+            yield _error("upstream_error", "Claude returned an empty answer. Try again.", usage)
             return
         new_messages.append({"role": "assistant", "content": content})
 

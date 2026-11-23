@@ -66,7 +66,8 @@ class ScriptedTurns:
         self.started = threading.Event()
         self.gate: threading.Event | None = None  # when set, the turn waits for it
 
-    async def __call__(self, client, settings, history, user_text, now, execute_tool):
+    async def __call__(self, client, settings, history, user_text, now, execute_tool, on_usage=None):
+        self.on_usage = on_usage
         self.calls.append({"history": history, "text": user_text, "now": now})
         self.started.set()
         while self.gate is not None and not self.gate.is_set():

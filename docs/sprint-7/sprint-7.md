@@ -387,6 +387,7 @@ All under `/api/ai`, behind `require_session`. Pre-stream errors are JSON `{"det
 | `DELETE /api/ai/conversations/{id}` | own | | 204 |
 | `GET /api/ai/digest?window=1\|3` | any session | | digest object, or 404 `no_digest`; never calls Claude |
 | `POST /api/ai/digest` | any session | `{"window": 1 \| 3}` | digest object (cached or new; synchronous, up to about 60 s; single flight per window) |
+| `GET /api/ai/usage?days=1-90` | admin | | `{"days": [{"date", "chat_usd", "digest_usd", "calls"}]}` newest first (added in lane B for the Settings card; accepted by decision 105) |
 
 Status object (`spend` is `null` for viewers):
 
@@ -768,7 +769,8 @@ Done when: every MUST is fixed and deployed, and GMUNK signs the review.
 
 ### R2: verify AI on (after the owner adds the key)
 
-1. The owner adds `ANTHROPIC_API_KEY=...` to the server `.env` and restarts the api service (owner item 2).
+0. Before the key goes in: the pre-R2 fixes of decisions 104 and 106 are merged, tested and deployed.
+1. The owner adds `ANTHROPIC_API_KEY=...` to the server `.env` and recreates the api service (`docker compose up -d api` in `deploy/`; a plain `restart` does not re-read `.env`) (owner item 2).
 2. `GET /api/ai/status`: `enabled: true`, models as set, spend 0.
 3. Three questions from the panel (spends about $0.40 within the guard): "What was said about Amtrak 2216 today?",
    "Which channel was busiest in the last 3 hours?", "Is train 2150 running and where is it?". Each streams text
@@ -827,3 +829,64 @@ Changes after the freeze:
 - 2026-11-22, decision 100: U1 also owns `frontend/src/screens/map/map.css`, for one rule only: the map's
   `.mp-ctl`, `.mp-terms` and `.mp-cursor` shift left by `var(--ai-inset, 0px)`, which the AI panel sets on `:root`
   to `var(--ai-w)` while it is open on desktop and to `0px` when closed (direction.md, panel box).
+
+### PM acceptance, AI off (2026-11-22, main 41e6f0f, deployed)
+
+**Accepted, with two fixes required before R2.** Evidence from the orchestrator: lanes L0, D, Q, A, B, M, I, U1, U2,
+W and G are merged; the clean full run passed (812 backend, 728 frontend, 3 skipped, the `live_ai` tests among them);
+R1 was done on 41e3eaa: the backup at `/data/db/sdrviz.pre-sprint7.sqlite` passed the integrity check (38,215
+recordings, 28,181 done); the FTS backfill logged "recording_fts created and backfilled with 28194 transcripts" (the
+wording differs from step 5 and is accepted; the 13 extra rows were transcribed between the backup and the boot);
+the five tables exist; anonymous `/api/ai/status` and `/mcp` are 401; the AI-off panel and the AI ACCESS card are
+right at 1920, 1280 and 390 with no sideways scroll; MCP was verified over the public URL with a temporary token
+(initialize, ten read-only tools, `search_transcripts` over 24 h returned 25 rows, 401 after the token was deleted).
+GMUNK's review (review.md) came back REVISE; all 4 MUSTs and all 8 SHOULDs are fixed and deployed (31f8b93), and the
+"TRAINSTRACKED" regression is fixed (41e6f0f). The orchestrator's MCP URL fix (it now follows `SDRVIZ_PUBLIC_URL`)
+is accepted.
+
+Rulings (decisions 101-106):
+
+- MUST 2 touched `screens/map/Screen.svelte`, `overlays.ts` and their test beyond decision 100's single CSS rule.
+  Ratified (101).
+- The one 404 `no_digest` per page load with AI off is accepted for now. The endpoint moves to `204 No Content` in
+  sprint 8 (102).
+- Viewers may `POST /api/ai/digest`. This is intended: the cache, the input hash, the quiet rule and the $1.00
+  digest cap bound it. No switch is needed (103).
+- **Pre-R2 fix 1 (104):** a chat turn that ends in an error, or that the browser abandons mid-stream, must still
+  write `ai_usage` for every step Anthropic billed (messages are still not stored). Otherwise the budget guard
+  undercounts. Lane A's `error` event carries `usage` for the steps so far, and lane B writes the row on `done`, on
+  `error` and on cancellation (in a `finally`). Tests: an upstream error on step 2 records step 1's usage; a client
+  disconnect after step 1 records it.
+- `GET /api/ai/usage` (admin) is accepted into Interface 6 (105).
+- **Pre-R2 fix 2 (106):** `deploy/.env.example` gains a commented AI section: `ANTHROPIC_API_KEY=` (empty means AI
+  off; never commit it), the two model settings, and the daily caps with their defaults. Each line gets one short
+  comment in the file's style.
+
+AI-on acceptance waits for R2 (the criteria above).
+
+### Sprint 8 follow-ups
+
+1. `train_sighting` position log, with "which trains were near when this was said" (decision 92). First ticket,
+   because the history only has value from the day logging starts.
+2. `GET /api/ai/digest` answers 204 when there is no digest. The client treats it like 404 today, and ai.md is
+   updated (decision 102; lanes B, U1, W).
+3. GMUNK review LATER 1, 3, 4 and 5: the span ruler tick and build-on, the `?ai=` focus amendment, 36 px phone
+   window chips, and folding rulings a, d and e into direction.md.
+4. After a week with AI on: read `ai_usage` (cost per question and per digest, cache reads from step 2, refusals)
+   and bring the model and effort review to the owner (owner item 1).
+5. Log tool calls that return no rows, with the tool and the query but no user text. This is the evidence decision
+   98 needs before semantic search is considered.
+6. On request or on evidence only (decision 98): OAuth MCP connectors, stdio MCP, an eval set with a real key (the
+   owner approves its cost), digest push over `/ws/live`, a nightly "day in review".
+
+### What R2 needs from the owner
+
+1. Wait for the orchestrator to say that the pre-R2 fixes (decisions 104 and 106) are deployed.
+2. On the server, add one line to `deploy/.env`: `ANTHROPIC_API_KEY=<key>`. Recommended: a key of its own in a
+   dedicated Anthropic Console workspace, with a monthly spend limit (for example $100) as a second guard. Never put
+   it in the repo or the chat.
+3. From `deploy/`, run `docker compose up -d api`. A plain `restart` does not re-read `.env`.
+4. Optional, all are settings and the defaults stand without them: a different model (`SDRVIZ_AI_MODEL`,
+   `SDRVIZ_AI_DIGEST_MODEL`, default `claude-opus-5-5`; cost table in Owner items) or higher caps
+   (`SDRVIZ_AI_CHAT_DAILY_USD` 2.00, `SDRVIZ_AI_DIGEST_DAILY_USD` 1.00).
+5. Tell the orchestrator it is done. R2 then spends about $0.65 within the caps.

@@ -322,7 +322,7 @@
       <div class="mp-readout__row">
         <span class="hero__big">{counts?.trains ?? fmt.BLANK}</span>
         <span class="hero__stack">
-          <span class="a">TRAIN{counts?.trains === 1 ? "" : "S"}{#if !terse} TRACKED{/if} {#if counts?.sim}<SimTag />{/if}{#if counts?.live && !heroCountOnly}<span class="mp-live-n"> · {counts.live} LIVE</span>{/if}</span>
+          <span class="a">TRAIN{counts?.trains === 1 ? "" : "S"}{#if !terse}{" TRACKED"}{/if} {#if counts?.sim}<SimTag />{/if}{#if counts?.live && !heroCountOnly}<span class="mp-live-n"> · {counts.live} LIVE</span>{/if}</span>
           <span class="b" class:is-hidden={heroCountOnly}>{fmt.plural(counts?.feeds ?? 0, "FEED")} · {fmt.plural(counts?.stations ?? 0, "STATION")} · {fmt.plural(counts?.detectors ?? 0, "DETECTOR")}</span>
         </span>
       </div>

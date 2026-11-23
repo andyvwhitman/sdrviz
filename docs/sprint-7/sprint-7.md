@@ -833,7 +833,7 @@ Changes after the freeze:
 ### PM acceptance, AI off (2026-11-22, main 41e6f0f, deployed)
 
 **Accepted, with two fixes required before R2.** Evidence from the orchestrator: lanes L0, D, Q, A, B, M, I, U1, U2,
-W and G are merged; the clean full run passed (812 backend, 728 frontend, 3 skipped, the `live_ai` tests among them);
+W and G are merged; the clean full run passed (812 backend, 728 frontend, 3 skipped);
 R1 was done on 41e3eaa: the backup at `/data/db/sdrviz.pre-sprint7.sqlite` passed the integrity check (38,215
 recordings, 28,181 done); the FTS backfill logged "recording_fts created and backfilled with 28194 transcripts" (the
 wording differs from step 5 and is accepted; the 13 extra rows were transcribed between the backup and the boot);

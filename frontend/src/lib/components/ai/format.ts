@@ -30,7 +30,7 @@ export function agoText(seconds: number): string {
   const minutes = Math.floor(s / 60);
   if (minutes < 60) return `${minutes} MIN AGO`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} H ${minutes % 60} MIN AGO`;
+  if (hours < 24) return minutes % 60 === 0 ? `${hours} H AGO` : `${hours} H ${minutes % 60} MIN AGO`;
   return `${Math.floor(hours / 24)} D AGO`;
 }
 

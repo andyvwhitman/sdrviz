@@ -20,6 +20,9 @@
   }
   let { text, streaming = false, caret = true, citations = [], unknown = "unverified", size = "inline" }: Props = $props();
 
+  /** punctuation that stays on the chip's line when the sentence wraps */
+  const TRAILING_PUNCT = /^[.,;:!?)]+/;
+
   const showCaret = $derived(streaming && caret);
   const blocks = $derived(parseAnswer(text, { streaming }));
   const byId = $derived(new Map((citations ?? []).map((c) => [c.id, c])));
@@ -35,9 +38,11 @@
 
 {#snippet segments(list: Segment[])}
   {#each list as segment, i (i)}
-    {#if segment.type === "text"}{segment.text}{:else}
+    {#if segment.type === "text"}{i > 0 && list[i - 1].type === "cite" ? segment.text.replace(TRAILING_PUNCT, "") : segment.text}{:else}
       {@const chip = chipOf(segment.id)}
-      {#if chip}<RecordingChip id={segment.id} item={chip.item} state={chip.state} {size} />{:else}REC {segment.id}{/if}
+      {@const next = list[i + 1]}
+      {@const punct = next?.type === "text" ? (next.text.match(TRAILING_PUNCT)?.[0] ?? "") : ""}
+      {#if chip}<span class="an__nb"><RecordingChip id={segment.id} item={chip.item} state={chip.state} {size} />{punct}</span>{:else}REC {segment.id}{punct}{/if}
     {/if}
   {/each}
 {/snippet}
@@ -59,6 +64,7 @@
 
 <style>
   .an { font: 400 var(--fs-13)/26px var(--font-read); color: var(--ink); overflow-wrap: anywhere; }
+  .an__nb { white-space: nowrap; }
   .an__p { margin: 0 0 10px; white-space: pre-wrap; }
   .an > :last-child { margin-bottom: 0; }
   .an__list { margin: 0 0 10px; padding: 0 0 0 20px; list-style: none; }

@@ -153,5 +153,8 @@
   .as-example:hover span { color: var(--ink); }
   .as-newtext { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); height: 24px; background: var(--bg-raised); cursor: pointer; color: var(--ink); }
   .as-wrap :global(a.btn) { text-decoration: none; }
-  @media (max-width: 899px) { .as-example { height: 48px; } }
+  @media (max-width: 899px) {
+    .as-example { height: auto; min-height: 48px; padding: 12px 0; align-items: flex-start; }
+    .as-example span { white-space: normal; overflow: visible; }
+  }
 </style>

@@ -4,7 +4,7 @@ sdrviz can answer questions about what was said on the radio (**Ask**, a chat) a
 (**Digest**). Both are built on Claude and use the same read-only tools that the [MCP server](mcp.md) offers. They
 are off until the server has an Anthropic API key; everything else in sdrviz works without one.
 
-All paths are under `/api/ai` and need a session ([auth.md](auth.md)). Examples use `https://dispatch.andyvwhitman.com`
+All paths are under `/api/ai` and need a session ([Authentication and roles](auth.md)). Examples use `https://dispatch.andyvwhitman.com`
 and a cookie jar `cookies.txt` from a login.
 
 Contents: [Status](#get-apiaistatus) · [Chat](#post-apiaichat) · [A chat turn](#a-chat-turn) · [Consuming the stream](#consuming-the-stream-in-python) ·
@@ -13,7 +13,7 @@ Contents: [Status](#get-apiaistatus) · [Chat](#post-apiaichat) · [A chat turn]
 ## What the model can do
 
 Claude answers with a fixed set of read-only tools; it cannot change anything. The ten tools are the same ones the MCP
-server exposes (descriptions and arguments are in `GET /mcp` `tools/list`, see [mcp.md](mcp.md#the-tools)):
+server exposes (descriptions and arguments are in `GET /mcp` `tools/list`, see [MCP: connect your own Claude](mcp.md#the-tools)):
 
 `system_status`, `list_frequencies`, `search_transcripts`, `list_transmissions`, `get_recordings`, `get_conversation`,
 `activity_stats`, `list_trains`, `get_train`, `station_board`.
@@ -145,7 +145,7 @@ data: {"items":[{"id":41207,"time":"2026-11-22T08:14:31-05:00","freq":"amtk-nec-
 One item per distinct cited id, in order of first use. `verified` is `true` when a tool returned that recording in this
 conversation (then `time`, `freq` and `label` are filled); `false` means the model cited an id it was never given, so
 treat it as unreliable (`time`, `freq` and `label` are `null`). A recording is fetched with
-`GET /api/recordings/{id}` ([rest.md](rest.md#recordings)). A citation may also carry a time, as `[rec:41207@08:14]`;
+`GET /api/recordings/{id}` ([REST API](rest.md#recordings)). A citation may also carry a time, as `[rec:41207@08:14]`;
 the marker is matched on the id.
 
 `done`:

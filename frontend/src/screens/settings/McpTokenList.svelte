@@ -67,7 +67,7 @@
     <ul class="tk-list" aria-label="MCP tokens">
       {#each tokens as token (token.id)}
         {@const info = tokenFacts(token, now)}
-        <li class="tk-row" class:is-expired={isExpired(token, now)} class:is-leaving={leaving.includes(token.id)}>
+        <li class="tk-row" title="Made {token.created_at.slice(0, 10)}" class:is-expired={isExpired(token, now)} class:is-leaving={leaving.includes(token.id)}>
           {#if confirming === token.id}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div class="tk-line" onkeydown={(e) => e.key === "Escape" && (e.stopPropagation(), (confirming = null))}>
@@ -87,7 +87,7 @@
             {#if failedId === token.id}
               <span class="tk-fail">Could not revoke. Try again.</span>
             {:else}
-              {info.facts.join(" · ")}{#if info.expired}{info.facts.length ? " · " : ""}<span class="tk-expired">{info.expired}</span>{/if}
+              {#each info.facts as fact, i (fact)}<span class="tk-fact">{fact}{i < info.facts.length - 1 || info.expired ? " · " : ""}</span> {/each}{#if info.expired}<span class="tk-fact tk-expired">{info.expired}</span>{/if}
             {/if}
           </div>
         </li>
@@ -103,7 +103,7 @@
   .grow { flex: 1; }
   .tk-note { margin: 8px 0 0; }
   .tk-empty { margin: 8px 0 0; font: 400 var(--fs-13)/1.4 var(--font-read); color: var(--ink-2); }
-  .tk-list { list-style: none; margin: 4px 0 0; padding: 0; max-height: 192px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-faint) transparent; }
+  .tk-list { list-style: none; margin: 4px 0 0; padding: 0; max-height: 216px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-faint) transparent; }
   .tk-row {
     box-sizing: border-box; min-height: 48px; max-height: 96px; padding: 2px 0 0; border-bottom: 1px solid var(--grid); overflow: hidden;
     transition: max-height var(--t-commit) var(--ease-instrument), opacity var(--t-commit) var(--ease-instrument), padding var(--t-commit) var(--ease-instrument);
@@ -115,7 +115,8 @@
   .tk-ask { font: 500 var(--fs-11)/1.2 var(--font-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink); min-width: 0; }
   .tk-name { font-family: var(--font-read); text-transform: none; letter-spacing: 0; }
   .tk-keep { display: inline-flex; }
-  .tk-facts { margin-top: 5px; font-size: var(--fs-11); line-height: 1.2; color: var(--ink-3); overflow-wrap: anywhere; }
+  .tk-facts { margin-top: 5px; font-size: var(--fs-11); line-height: 1.2; color: var(--ink-3); }
+  .tk-fact { white-space: nowrap; }
   .tk-row.is-expired .tk-title { color: var(--ink-3); }
   .tk-expired { color: var(--state-stale); }
   .tk-fail { font: 400 var(--fs-12)/1.2 var(--font-read); color: var(--state-fault); }

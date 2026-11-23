@@ -100,7 +100,7 @@
     {#if !slot.checked}
       <div class="t-micro dg-reading" role="status"><Ticker /> <span>READING DIGEST</span></div>
     {:else if slot.failed}
-      <Block title="DIGEST UNAVAILABLE" sentence="The AI service did not answer. Try REFRESH in a minute." />
+      <Block fault title="DIGEST UNAVAILABLE" sentence="The AI service did not answer. Try REFRESH in a minute." />
     {:else if off}
       <Block title="NO DIGEST YET" sentence={off} />
     {:else}
@@ -185,7 +185,7 @@
             {#each shownTraffic as row (row.freq)}
               <li>
                 <a class="dg-tl" href={frequencyHref(row.freq)} onclick={(e) => followFreq(e, row.freq)}>{row.label}</a>
-                <span class="dg-bar"><i style="width: max(2px, {(row.airtime_s / maxAirtime) * 100}%)"></i></span>
+                <span class="dg-meter"><i style="width: max(2px, {(row.airtime_s / maxAirtime) * 100}%)"></i></span>
                 <span class="dg-tr">{count(row.tx)} TX &middot; {airtime(row.airtime_s)}</span>
               </li>
             {/each}
@@ -262,8 +262,8 @@
   .dg-traffic { margin: 8px 0 0; padding: 0; list-style: none; }
   .dg-traffic li { display: grid; grid-template-columns: 120px minmax(0, 1fr) 128px; gap: 12px; align-items: center; height: 24px; }
   .dg-tl { font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
-  .dg-bar { display: block; height: 8px; box-shadow: inset 0 0 0 1px var(--line-faint); }
-  .dg-bar i { display: block; height: 100%; background: rgb(156 201 214 / 0.08); }
+  .dg-meter { display: block; height: 8px; box-shadow: inset 0 0 0 1px var(--line-faint); }
+  .dg-meter i { display: block; height: 100%; background: rgb(156 201 214 / 0.08); }
   .dg-tr { font: 400 var(--fs-11)/1 var(--font-data); color: var(--ink-3); text-align: right; white-space: nowrap; }
   .dg-foot { margin: 20px 0 0; }
   .dg-model { font-family: var(--font-data); text-transform: none; letter-spacing: 0; }

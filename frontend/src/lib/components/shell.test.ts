@@ -50,7 +50,7 @@ describe("the shells", () => {
   it("let the map controls clear the docked AI panel", () => {
     const map = readFileSync(join(__dirname, "..", "..", "screens", "map", "map.css"), "utf8");
     for (const selector of [".mp-ctl", ".mp-terms", ".mp-cursor"]) {
-      expect(map).toMatch(new RegExp(`^\\${selector} \\{ position: absolute; right: calc\\(24px \\+ var\\(--pn-w, 0px\\) \\+ var\\(--ai-inset, 0px\\)\\);`, "m"));
+      expect(map).toMatch(new RegExp(`^\\${selector} \\{ position: absolute; right: calc\\(24px \\+ max\\(var\\(--pn-w, 0px\\), var\\(--ai-dock, 0px\\)\\)\\);`, "m"));
     }
   });
 

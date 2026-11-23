@@ -17,6 +17,7 @@ describe("panel formats", () => {
 
   it("words ages as JUST NOW, minutes, hours and days", () => {
     expect([0, 59, 60, 240, 3599, 4320, 86399, 2 * 86400].map(agoText)).toEqual(["JUST NOW", "JUST NOW", "1 MIN AGO", "4 MIN AGO", "59 MIN AGO", "1 H 12 MIN AGO", "23 H 59 MIN AGO", "2 D AGO"]);
+    expect(agoText(7200)).toBe("2 H AGO");
   });
 
   it("groups counts, rounds money to cents and airtime to minutes", () => {

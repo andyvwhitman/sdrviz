@@ -1,7 +1,7 @@
 /** How the AI ACCESS card reads: marks, sentences, spend and token lines (direction.md section 11). */
 
 import type { AiReason, AiSpend, AiStatus, McpToken } from "$lib/api/aiAdmin";
-import { agoText } from "../feeds/sourceView";
+import { agoText } from "$lib/components/ai/format";
 
 export type Mark = "on" | "off" | "limit";
 
@@ -73,8 +73,8 @@ export const isExpired = (token: McpToken, nowMs: number): boolean => token.expi
 
 /** The facts of line 2 of a token row, in order. `expired` is the one the row paints in `state-stale`. */
 export function tokenFacts(token: McpToken, nowMs: number): { facts: string[]; expired: string | null } {
-  const used = token.last_used_at == null ? "NEVER USED" : nowMs - Date.parse(token.last_used_at) < WEEK_MS ? `USED ${agoText(token.last_used_at, nowMs)}` : `USED ${day(token.last_used_at)}`;
-  const facts = [token.prefix, `MADE ${day(token.created_at)}`, used];
+  const used = token.last_used_at == null ? "NEVER USED" : nowMs - Date.parse(token.last_used_at) < WEEK_MS ? `USED ${agoText((nowMs - Date.parse(token.last_used_at)) / 1000)}` : `USED ${day(token.last_used_at)}`;
+  const facts = [token.prefix, used];
   if (token.expires_at == null) return { facts: [...facts, "NEVER EXPIRES"], expired: null };
   if (isExpired(token, nowMs)) return { facts, expired: `EXPIRED ${day(token.expires_at)}` };
   return { facts: [...facts, `EXPIRES ${day(token.expires_at)}`], expired: null };

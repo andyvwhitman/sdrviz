@@ -78,6 +78,11 @@
     notice = ok ? "COPIED COMMAND" : "COULD NOT COPY: SELECT THE COMMAND AND COPY IT BY HAND";
   }
 
+  /** Modal owns the dialog element, so point its aria-describedby at the typed name from here. */
+  function describeDialog(node: HTMLElement): void {
+    node.closest('[role="dialog"]')?.setAttribute("aria-describedby", node.id);
+  }
+
   function requestClose(): void {
     if (!made || used) onclose();
     else confirming = true;
@@ -93,7 +98,7 @@
   }
 </script>
 
-<Modal title={made ? `MCP TOKEN · ${made.name}` : "NEW MCP TOKEN"} onclose={requestClose}>
+<Modal title={made ? "MCP TOKEN" : "NEW MCP TOKEN"} onclose={requestClose}>
   {#if !made}
     <form class="mt-form" onsubmit={create}>
       <div class="mt-name">
@@ -118,6 +123,7 @@
       </div>
     </form>
   {:else}
+    <p class="mk-name" id="mk-name" use:describeDialog>{made.name}</p>
     <p class="nk-warn" role="alert">THIS TOKEN IS SHOWN ONCE. IT CANNOT BE SHOWN AGAIN; LOSE IT AND YOU MAKE A NEW ONE.</p>
 
     <label class="nk-line">
@@ -168,6 +174,7 @@
   .mt-link { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); text-decoration: none; }
   .mt-link:hover { color: var(--ink); }
   .grow { flex: 1; }
+  .mk-name { margin: 0 0 8px; font: 500 var(--fs-15)/1.35 var(--font-read); color: var(--ink); text-transform: none; overflow-wrap: anywhere; }
   .nk-warn { margin: 0; font: var(--type-name); letter-spacing: var(--track-name); color: var(--ink); }
   .nk-line { display: grid; gap: 6px; }
   .nk-key { width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: var(--fs-12); color: var(--ink); background: var(--bg-panel); border: 1px solid var(--line-faint); user-select: all; }

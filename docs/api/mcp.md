@@ -2,7 +2,7 @@
 
 sdrviz runs a [Model Context Protocol](https://modelcontextprotocol.io/) server at `/mcp`. Point Claude Code, Claude
 Desktop or your own program at it and your Claude can search what was said on the radio, count traffic and look up live
-trains, using the same ten tools the built-in Ask panel uses ([ai.md](ai.md)).
+trains, using the same ten tools the built-in Ask panel uses ([AI: Ask and Digest](ai.md)).
 
 This page is for the owner who sets it up. Your own Claude account pays for the questions you ask through it; the
 server's Anthropic key is not used and no budget on the server is spent. The server only does database reads.
@@ -70,7 +70,7 @@ A token looks like `sdrviz_mcp_XXXX...` (the prefix, then 43 random characters).
 first 16 characters, when it was last used, and when it expires. Make one token per computer or program so you can revoke
 them separately.
 
-The same thing over the REST API (admin session, see [auth.md](auth.md)):
+The same thing over the REST API (admin session, see [Authentication and roles](auth.md)):
 
 | Call | Notes |
 |---|---|

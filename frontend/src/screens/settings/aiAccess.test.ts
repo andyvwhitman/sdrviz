@@ -96,7 +96,7 @@ describe("AI ACCESS card", () => {
     await open();
     const line = document.querySelector(".ai-off") as HTMLElement;
     expect(line.textContent).toContain("AI is off: the server's API key was refused.");
-    expect(line.textContent).toContain("Check ANTHROPIC_API_KEY in the server .env and restart the api.");
+    expect(document.querySelector(".ai-fix")?.textContent).toBe("Check ANTHROPIC_API_KEY in the server .env and restart the api.");
     expect(line.classList.contains("is-fault")).toBe(true);
   });
 
@@ -136,7 +136,8 @@ describe("AI ACCESS card", () => {
   it("lists tokens without secrets, with their facts", async () => {
     state.tokens = [token(1, { last_used_at: "2026-11-22T15:12:00-05:00", expires_at: "2027-02-20T00:00:00-05:00" }), token(2, { expires_at: "2026-11-01T00:00:00-05:00" })];
     await open();
-    expect(text()).toContain("sdrviz_mcp_ab11 · MADE 2026-11-22 · USED 2H 0M AGO · EXPIRES 2027-02-20");
+    expect(text()).toContain("sdrviz_mcp_ab11 · USED 2 H AGO · EXPIRES 2027-02-20");
+    expect(text()).not.toContain("MADE");
     expect(text()).toContain("NEVER USED");
     expect(text()).toContain("EXPIRED 2026-11-01");
     expect(text()).not.toContain(SECRET);

@@ -15,6 +15,7 @@
   import * as fmt from "$lib/hud/fmt";
   import { params } from "$lib/params";
   import { router } from "$lib/router.svelte";
+  import { ai } from "$lib/stores/ai.svelte";
   import { live } from "$lib/stores/live.svelte";
   import { shell } from "$lib/stores/shell.svelte";
   import { simClock } from "$lib/stores/simClock.svelte";
@@ -38,7 +39,7 @@
   import { canvasMeasure, FONTS, type Measure } from "./lib/measure";
   import { describePointer, milepostSegments } from "./lib/pointer";
   import type { LonLat } from "./lib/project";
-  import { countOnly, listFoldedByDefault } from "./lib/overlays";
+  import { countOnly, heroTerse, listFoldedByDefault } from "./lib/overlays";
   import { stationHighlight } from "./lib/panel";
   import { resolveSelection } from "./lib/selection";
   import type { GeoFeatureCollection, MapData, Places, RoutesDoc } from "./lib/types";
@@ -100,8 +101,16 @@
   // ---- the side panel (`?page=station|trip|route&id=`): one at a time, and the trains in view
   const PANEL_W = 440;
   const current = $derived(panel.current);
-  const overlayView = $derived({ stageWidth: phone ? viewport.width : stage.width, panelWidth: current && !phone ? PANEL_W : 0, mode });
+  // The docked AI panel in stage units (the stage is scaled, the panel is in window pixels). It covers the map's own panel.
+  const aiDock = $derived(!phone && ai.open && !ai.sheet ? (stage.windowWidth >= 1280 ? 480 : 420) / stage.scale : 0);
+  const overlayView = $derived({
+    stageWidth: phone ? viewport.width : stage.width,
+    panelWidth: Math.max(current && !phone ? PANEL_W : 0, aiDock),
+    aiWidth: aiDock,
+    mode,
+  });
   const heroCountOnly = $derived(countOnly(overlayView));
+  const terse = $derived(heroTerse(overlayView));
   const listFolded = $derived(listFoldedByDefault(overlayView));
   let inView = $state.raw<Vehicle[]>([]);
   let centre = $state<{ lon: number; lat: number; n: number } | null>(null);
@@ -279,7 +288,7 @@
 </script>
 
 <div class="mp-frame" class:is-phone={phone}>
-  <div class="mp-canvas bezel" bind:clientWidth={boxW} bind:clientHeight={boxH} style:--pn-w={current && !phone ? `${PANEL_W}px` : null}>
+  <div class="mp-canvas bezel" bind:clientWidth={boxW} bind:clientHeight={boxH} style:--pn-w={current && !phone ? `${PANEL_W}px` : null} style:--ai-dock={aiDock ? `${aiDock}px` : null}>
     {#if station && data?.detail && width > 0}
       <StationSchematic config={station} detail={data.detail} {width} {height} />
     {:else if data && measure && snap && overlays && width > 0 && height > 0}
@@ -313,7 +322,7 @@
       <div class="mp-readout__row">
         <span class="hero__big">{counts?.trains ?? fmt.BLANK}</span>
         <span class="hero__stack">
-          <span class="a">TRAIN{counts?.trains === 1 ? "" : "S"} TRACKED {#if counts?.sim}<SimTag />{/if}{#if counts?.live && !heroCountOnly}<span class="mp-live-n"> · {counts.live} LIVE</span>{/if}</span>
+          <span class="a">TRAIN{counts?.trains === 1 ? "" : "S"}{#if !terse} TRACKED{/if} {#if counts?.sim}<SimTag />{/if}{#if counts?.live && !heroCountOnly}<span class="mp-live-n"> · {counts.live} LIVE</span>{/if}</span>
           <span class="b" class:is-hidden={heroCountOnly}>{fmt.plural(counts?.feeds ?? 0, "FEED")} · {fmt.plural(counts?.stations ?? 0, "STATION")} · {fmt.plural(counts?.detectors ?? 0, "DETECTOR")}</span>
         </span>
       </div>

@@ -100,7 +100,10 @@
       <div><dt>DIGEST MODEL</dt><dd class="ai-model mono">{status.digest_model}</dd></div>
     </dl>
     {#if off}
-      <p class="ai-off" class:is-fault={off.fault}>{off.text}{#if off.fix}{" "}<span class="ai-fix">{off.fix}</span>{/if}</p>
+      <p class="ai-off" class:is-fault={off.fault}>{off.text}</p>
+      {#if off.fix}
+        <p class="ai-fix">{#each off.fix.split(/(ANTHROPIC_API_KEY|\.env)/) as part, i (i)}{#if part === "ANTHROPIC_API_KEY" || part === ".env"}<span class="mono">{part}</span>{:else}{part}{/if}{/each}</p>
+      {/if}
     {/if}
 
     {#if status.spend && spend}
@@ -158,7 +161,8 @@
 
   .ai-off { margin: 10px 0 0; font: 400 var(--fs-13)/1.4 var(--font-read); color: var(--ink-2); }
   .ai-off.is-fault { color: var(--state-fault); }
-  .ai-fix { color: var(--ink-2); }
+  .ai-fix { margin: 2px 0 0; font: 400 var(--fs-13)/1.4 var(--font-read); color: var(--ink-2); }
+  .ai-fix .mono { font-family: var(--font-data); }
 
   .ai-spend { margin-top: 16px; }
   .ai-reset { font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); color: var(--ink-3); }

@@ -173,6 +173,8 @@ export class AiStore {
   private clockTimer: ReturnType<typeof setInterval> | undefined;
   private statusTimer: ReturnType<typeof setInterval> | undefined;
   private lastStatusRead = 0;
+  /** the latest status read, so the digest can wait for the one the open already started */
+  private statusRead: Promise<void> | null = null;
   /** the sheet pushed a history entry and it is still ours to pop */
   private pushed = false;
   private navigateTo: string | null = null;
@@ -338,7 +340,12 @@ export class AiStore {
 
   // ---- status ----------------------------------------------------------------------------------------------------
 
-  async readStatus(): Promise<void> {
+  readStatus(): Promise<void> {
+    this.statusRead = this.fetchStatus();
+    return this.statusRead;
+  }
+
+  private async fetchStatus(): Promise<void> {
     try {
       this.status = await aiApi.status();
       this.statusFailed = false;
@@ -378,7 +385,7 @@ export class AiStore {
 
   private async enterDigest(): Promise<void> {
     const window = this.window;
-    await Promise.all([this.loadDigest(window), this.readStatus()]);
+    await Promise.all([this.loadDigest(window), this.statusRead ?? this.readStatus()]);
     if (!this.digestActive || this.window !== window) return;
     if (this.digestWanted(window)) void this.refreshDigest(window);
     else this.scheduleDigest();
@@ -387,6 +394,8 @@ export class AiStore {
   /** `GET`: whatever the server holds, never a call to Claude */
   private async loadDigest(window: DigestWindow): Promise<void> {
     const slot = this.digests[window];
+    // with AI off nothing can make a digest, so a window that already answered 404 will answer 404 again
+    if (slot.none && this.digestOffSentence) return;
     try {
       const digest = await aiApi.digest(window);
       if (!slot.digest || !slot.generating) this.adopt(slot, digest);

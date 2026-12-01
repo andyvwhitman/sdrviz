@@ -11,16 +11,12 @@
   import { live } from "$lib/stores/live.svelte";
   import { session } from "$lib/stores/session.svelte";
   import { shell } from "$lib/stores/shell.svelte";
-  import { viewport } from "$lib/stores/viewport.svelte";
   import { FIRST_DATA_WAIT_S, retryInfo } from "$lib/ws/link";
   import type { Route } from "../../routes";
   import AudioToggle from "./AudioToggle.svelte";
   import KeyupStrip from "./KeyupStrip.svelte";
   import StatusLine from "./StatusLine.svelte";
   import TitleBlock from "./TitleBlock.svelte";
-
-  /** under this window width the title block keeps only the build and the map credit */
-  const COMPACT_TITLE_PX = 1440;
 
   interface Props {
     route: Route;
@@ -33,7 +29,6 @@
   const linkDown = $derived(link.shownStatus === "reconnecting" || link.shownStatus === "no-link");
   const blank = $derived(params.force === "loading" || params.force === "connecting");
   const zone = $derived(snapshot?.tz.name ?? "EST");
-  const scope = $derived(blank && route.id === "live-ops" ? (["NODE", fmt.BLANK] as [string, string]) : shell.scope);
   let keyed = $state(false);
 
   /** Link trouble outranks everything the scenario says (brief 8.4-8.7). */
@@ -57,7 +52,7 @@
 <footer class="hud-status" class:hud-status--sticky={sticky} class:has-strip={keyed}>
   <KeyupStrip bind:active={keyed} />
   <StatusLine {status} />
-  <TitleBlock screen={route.name} {scope} build={session.build} sim={snapshot?.sim ?? session.sim} osm={route.id === "map"} compact={viewport.width <= COMPACT_TITLE_PX} />
+  <TitleBlock sim={snapshot?.sim ?? session.sim} osm={route.id === "map"} />
   <AudioToggle />
 </footer>
 

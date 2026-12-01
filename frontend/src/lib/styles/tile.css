@@ -66,10 +66,10 @@
 .tile[data-tx] .tile__timer { display: block; }
 .tile[data-tx] .tile__label { max-width: calc(100% - 48px); }
 
-/* bank index (1, 2, ...): typing the number targets the tile; the label moves right to make room */
-.tile__index { left: 30px; top: 8px; height: 16px; line-height: 16px; min-width: 12px; text-align: center;
-  font: 500 var(--fs-11)/16px var(--font-data); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-faint); padding: 0 2px; }
-.tile[data-indexed] .tile__label, .tile[data-indexed] .tile__ember { left: 50px; }
+/* bank index (1, 2, ...): typing the number targets the tile; the label moves right to make room (the box fits two digits) */
+.tile__index { left: 30px; top: 8px; height: 16px; line-height: 16px; min-width: 20px; box-sizing: border-box; text-align: center;
+  font: 500 var(--fs-11)/16px var(--font-data); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-faint); padding: 0 3px; }
+.tile[data-indexed] .tile__label, .tile[data-indexed] .tile__ember { left: 58px; }
 .tile:focus-visible .tile__index, .tile[data-focused] .tile__index { color: var(--ink); box-shadow: inset 0 0 0 1px var(--state-select); }
 
 /* offline / stale: values blanked or greyed */

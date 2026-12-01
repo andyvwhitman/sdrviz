@@ -9,7 +9,7 @@
   import Glyph from "$lib/components/Glyph.svelte";
   import { copyText } from "$lib/clipboard";
   import { followLink } from "$lib/router.svelte";
-  import { markOf, offOf, spendRows, untilText, clockOf, type Mark } from "./aiAccessView";
+  import { markOf, offOf, spendIdle, spendRows, untilText, clockOf, type Mark } from "./aiAccessView";
   import McpTokenList from "./McpTokenList.svelte";
   import McpTokenModal from "./McpTokenModal.svelte";
 
@@ -87,26 +87,25 @@
 {/snippet}
 
 <section class="st-card br ai" aria-label="AI access">
-  <header class="st-card__head"><span class="t-panel">AI ACCESS</span><span class="grow"></span><span class="t-micro">CHAT, DIGEST AND MCP</span></header>
+  <header class="st-card__head"><span class="t-panel">AI ACCESS</span></header>
 
   {#if !status}
     <p class="t-micro ai-note">{statusFailed ? "AI STATUS UNAVAILABLE · RETRYING EVERY 30 S" : "READING AI STATUS"}</p>
   {:else}
     <dl class="st-card__meta ai-meta">
       <div><dt>STATUS</dt><dd>{@render mark(status.enabled ? "on" : "off")}</dd></div>
-      <div><dt>CHAT</dt><dd>{@render mark(markOf(status.chat, status.chat_reason))}</dd></div>
-      <div><dt>DIGEST</dt><dd>{@render mark(markOf(status.digest, status.digest_reason))}</dd></div>
+      {#if status.enabled}
+        <div><dt>CHAT</dt><dd>{@render mark(markOf(status.chat, status.chat_reason))}</dd></div>
+        <div><dt>DIGEST</dt><dd>{@render mark(markOf(status.digest, status.digest_reason))}</dd></div>
+      {/if}
       <div class="ai-chatmodel"><dt>CHAT MODEL</dt><dd class="ai-model mono">{status.model}</dd></div>
       <div><dt>DIGEST MODEL</dt><dd class="ai-model mono">{status.digest_model}</dd></div>
     </dl>
-    {#if off}
-      <p class="ai-off" class:is-fault={off.fault}>{off.text}</p>
-      {#if off.fix}
-        <p class="ai-fix">{#each off.fix.split(/(ANTHROPIC_API_KEY|\.env)/) as part, i (i)}{#if part === "ANTHROPIC_API_KEY" || part === ".env"}<span class="mono">{part}</span>{:else}{part}{/if}{/each}</p>
-      {/if}
+    {#if off && (off.text || off.fix)}
+      <p class="ai-off" class:is-fault={off.fault}>{#each `${off.text} ${off.fix}`.trim().split(/(ANTHROPIC_API_KEY|\.env)/) as part, i (i)}{#if part === "ANTHROPIC_API_KEY" || part === ".env"}<span class="mono">{part}</span>{:else}{part}{/if}{/each}</p>
     {/if}
 
-    {#if status.spend && spend}
+    {#if status.spend && spend && !(off && spendIdle(status.spend))}
       <div class="st-h ai-spend">
         <span>SPEND TODAY</span><span class="grow"></span>
         <span class="ai-reset">RESETS <span class="mono">{clockOf(status.spend.resets_at)}</span> · <span class="mono">{untilText(status.spend.resets_at, now)}</span></span>
@@ -161,8 +160,7 @@
 
   .ai-off { margin: 10px 0 0; font: 400 var(--fs-13)/1.4 var(--font-read); color: var(--ink-2); }
   .ai-off.is-fault { color: var(--state-fault); }
-  .ai-fix { margin: 2px 0 0; font: 400 var(--fs-13)/1.4 var(--font-read); color: var(--ink-2); }
-  .ai-fix .mono { font-family: var(--font-data); }
+  .ai-off .mono { font-family: var(--font-data); }
 
   .ai-spend { margin-top: 16px; }
   .ai-reset { font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); color: var(--ink-3); }

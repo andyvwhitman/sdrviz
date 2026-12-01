@@ -135,12 +135,12 @@
     aria-haspopup="menu"
     aria-expanded={open}
     aria-controls={open ? menuId : undefined}
-    title="Choose the feed to listen to"
+    title="Choose the node to listen to"
     onclick={() => (open ? hide() : void show())}
     onkeydown={triggerKeys}
   >
     {#if variant === "chip"}
-      {#if fault}<PositionGlyph state="fault" />{/if}FEED · {activeShort}<Glyph name="chevron-down" size={12} />
+      {#if fault}<PositionGlyph state="fault" />{/if}NODE · {activeShort}<Glyph name="chevron-down" size={12} />
     {:else}
       <PositionGlyph state={fault ? "fault" : keyedFeeds.has(active) ? "tx" : (POSITION[feedOf(active)?.state ?? "ok"] ?? "idle")} />
       <span class="np__name">{activeShort}</span>

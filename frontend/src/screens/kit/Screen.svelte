@@ -19,10 +19,8 @@
   import { feedName } from "$lib/hud/roles";
   import { identityFrom, sharedFrequencySuffix, tileInputFrom, type TileVariant } from "$lib/hud/tile";
   import { live } from "$lib/stores/live.svelte";
-  import { shell } from "$lib/stores/shell.svelte";
   import type { GlyphState } from "$lib/hud/tile";
 
-  shell.scope = ["KIT", "COMPONENTS"];
 
   const snapshot = $derived(live.state);
   const feeds = $derived(Object.fromEntries((snapshot?.feeds ?? []).map((f) => [f.id, f])));

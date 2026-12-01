@@ -212,7 +212,8 @@
     .ai-close { width: 44px; height: 44px; }
     .ai-panel :global(.ai-toolbar) { height: 44px; padding: 0 16px; }
     .ai-panel :global(.ai-body) { padding: 16px 16px 24px; scrollbar-gutter: auto; }
-    .ai-caption { padding: 0 16px; }
+    /* safety copy: it wraps to two lines on a phone, never an ellipsis */
+    .ai-caption { height: auto; min-height: 28px; padding: 6px 16px; white-space: normal; overflow: visible; text-overflow: clip; font-size: var(--fs-11); line-height: 1.35; }
     .ai-panel.is-closing { transform: translateY(8px); }
     @keyframes ai-in-sheet { from { opacity: 0; transform: translateY(24px); } }
   }

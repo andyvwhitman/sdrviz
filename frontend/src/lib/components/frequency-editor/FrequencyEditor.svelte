@@ -284,7 +284,7 @@
           <p class="fe__muted">NO NODES · Add a node in Settings.</p>
         {/each}
         {#if nodeFailure}<p class="fe__fail" role="alert">{nodeFailure}</p>{/if}
-        <p class="fe__cost">ON: THE NODE DECODES IT · THE SERVER RECORDS AND TRANSCRIBES EVERY KEY-UP</p>
+        <p class="fe__cost">ON: DECODED, RECORDED AND TRANSCRIBED</p>
         {#if freq && week !== null}
           <p class="fe__week"><span>LAST 7 DAYS</span> <span class="fe__mono">{weekFailed || week === undefined ? "— — —" : week}</span></p>
         {/if}
@@ -296,7 +296,10 @@
           <Field label="LABEL" text bind:value={draft.label} error={errors.label} />
           <Field label="RAILROAD" text bind:value={draft.railroad} list="fe-rr-{uid}" />
           <Field label="USE" text bind:value={draft.use} list="fe-use-{uid}" />
-          <Field label="LINE" text bind:value={draft.line} />
+          <label class="field">
+            <span class="field__label">LINE</span>
+            <textarea class="field__input fe__notes fe__line" rows="2" bind:value={draft.line}></textarea>
+          </label>
           <label class="field">
             <span class="field__label">NOTES</span>
             <textarea class="field__input fe__notes" rows="4" bind:value={draft.notes}></textarea>
@@ -376,6 +379,8 @@
 
   .fe__fields { display: grid; gap: 12px; margin-top: 8px; }
   .fe--layer .fe__fields :global(.field__input) { height: 44px; }
+  .fe__line { min-height: 2.9em; max-height: 6em; field-sizing: content; resize: none; font-size: var(--fs-15); line-height: 1.35; }
+  .fe--layer .fe__fields :global(.fe__notes) { height: auto; }
   .fe__notes { height: auto; min-height: 5.5em; max-height: 12em; padding: 6px 0; resize: vertical; font: 400 var(--fs-13)/1.4 var(--font-read); }
   .fe__lid { margin-top: 12px; min-height: 32px; border: 0; background: none; padding: 0; cursor: pointer; }
   .fe--layer .fe__lid { min-height: 44px; }

@@ -22,9 +22,10 @@
   /** which action is waiting for its confirmation */
   let confirming = $state<"rekey" | "revoke" | null>(null);
 
-  const ago = (iso: string | null): string => (iso ? `${fmt.age((now - Date.parse(iso)) / 1000, "age")} AGO` : fmt.BLANK);
+  /** an online node is being heard right now; its stored last-seen only moves at connect (BACKEND 1) */
+  const lastSeen = $derived(node.status === "ONLINE" ? "NOW" : node.last_seen ? `${fmt.age((now - Date.parse(node.last_seen)) / 1000, "age")} AGO` : fmt.BLANK);
   const place = $derived(`${node.location.lat.toFixed(3)}, ${node.location.lon.toFixed(3)}`);
-  const preset = $derived(node.preset === "aar" ? "AAR 07-97" : node.preset === "assigned" ? "ENABLED FREQUENCIES" : node.preset.toUpperCase());
+  const preset = $derived(node.preset === "aar" ? "AAR 07-97" : node.preset.toUpperCase());
   /** hours left on a key; the key may be on a PENDING node or on one that was re-keyed */
   const keyHours = $derived(hoursLeft(node.key_expires_at, now));
 
@@ -37,7 +38,6 @@
 <article class="st-card nd-card br" class:is-off={node.status === "OFFLINE" || node.status === "REVOKED"} aria-label={node.name}>
   <header class="st-card__head">
     <span class="st-card__name">{node.name}</span>
-    <span class="st-card__kind">NODE {node.number}</span>
     <span class="grow"></span>
     <NodeStatusChip status={node.status} />
   </header>
@@ -46,9 +46,9 @@
     <div><dt>LOCATION</dt><dd class="mono">{place}</dd></div>
     <div><dt>LINK</dt><dd><LinkMeter quality={node.link_quality} /></dd></div>
     <div><dt>LAG</dt><dd class="mono" class:nd-high={isHighLag(node.lag_ms)} title={isHighLag(node.lag_ms) ? "audio is about this far behind the air" : ""}>{formatLag(node.lag_ms)}</dd></div>
-    <div><dt>LAST SEEN</dt><dd class="mono">{ago(node.last_seen)}</dd></div>
+    <div><dt>LAST SEEN</dt><dd class="mono">{lastSeen}</dd></div>
     <div><dt>AGENT</dt><dd class="mono">{node.agent_version ?? fmt.BLANK}</dd></div>
-    <div><dt>PRESET</dt><dd class="mono">{preset}</dd></div>
+    {#if node.preset !== "assigned"}<div><dt>PRESET</dt><dd class="mono">{preset}</dd></div>{/if}
   </dl>
   {#if keyHours != null}
     <p class="nd-key t-micro">

@@ -42,6 +42,16 @@ describe("the sentences", () => {
     expect(offSentence(status({}))).toBeNull();
   });
 
+  it("has a short form for a block already titled AI OFF, and none for a bare AI is off", () => {
+    expect(offSentence(status({ enabled: false, reason: "no_api_key" }), true)).toBe("No API key on the server.");
+    expect(offSentence(status({ enabled: false, reason: "bad_api_key" }), true)).toBe("The server's API key was refused.");
+    expect(offSentence(status({ enabled: false, reason: "budget_zero" }), true)).toBe("The daily AI budget is set to $0.");
+    expect(offSentence(status({ enabled: false, reason: null }), true)).toBe("");
+    expect(offSentence(status({ enabled: false, reason: null }))).toBe("AI is off.");
+    expect(chatOff(status({ enabled: false, reason: "no_api_key" }))).toEqual({ title: "AI OFF", sentence: "No API key on the server." });
+    expect(digestOff(status({ enabled: false, reason: "no_api_key" }), true)).toBe("No API key on the server.");
+  });
+
   it("takes the reset time from the status when an admin has one", () => {
     const spend = { chat_usd: 0, chat_limit_usd: 0, digest_usd: 0, digest_limit_usd: 0, resets_at: "2026-11-23T00:00:00-05:00" };
     expect(chatOff(status({ chat: false, chat_reason: "budget_exhausted", spend }))?.sentence).toBe("Today's chat budget is used up, back at 00:00.");

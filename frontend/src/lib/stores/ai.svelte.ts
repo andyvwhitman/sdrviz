@@ -161,6 +161,8 @@ export class AiStore {
   sheet = $derived(viewport.width <= SHEET_MAX_PX);
   askVisible = $derived(this.open && this.tab === "ask");
   digestOffSentence = $derived((this.status && digestOff(this.status)) || this.digestBlock);
+  /** the same, for a block already titled AI OFF: no "AI is off:" lead, and nothing for a bare "AI is off." */
+  digestOffShort = $derived((this.status && digestOff(this.status, true)) || this.digestBlock || "");
   chatBlockView = $derived(this.chatBlock ?? (this.status ? chatOff(this.status) : null));
   turnCount = $derived(this.messages.filter((m) => m.role === "user" && !m.notSaved).length);
   conversationFull = $derived(this.full || this.turnCount >= MAX_TURNS);

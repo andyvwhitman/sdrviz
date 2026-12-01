@@ -50,7 +50,6 @@
 
   /* footer text (standard only) */
   const railroad = $derived(identity.railroad.toUpperCase());
-  const showVia = $derived(!!s.via && (s.tx || !!resolved.ember));
   const hasTags = $derived(partial || s.muted || s.solo);
 
   /* size the ember underline to the label once fonts have loaded */
@@ -136,10 +135,6 @@
       <span class="grow">
         {#if resolved.reason}
           <span class="is-fault">{resolved.reason}</span>
-        {:else if showVia && hasTags}
-          VIA {s.via}
-        {:else if showVia}
-          {railroad}<span class="sep"></span>VIA {s.via}
         {:else if hasTags}
           {railroad}
         {:else}

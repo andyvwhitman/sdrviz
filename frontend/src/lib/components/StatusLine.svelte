@@ -5,7 +5,7 @@
 
   interface Props {
     status: StatusSpec;
-    /** the message when nothing is open; falls back to NO OPEN EVENTS */
+    /** the message when nothing is open; with nothing to say the line is empty */
     children?: Snippet;
   }
   let { status, children }: Props = $props();
@@ -18,8 +18,6 @@
     {/each}
   {:else if status.text}
     {status.text}
-  {:else}
-    <span class="c-ink-3">NO OPEN EVENTS</span>
   {/if}
 </span>
 {#if status.acked}

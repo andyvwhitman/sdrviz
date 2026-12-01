@@ -217,6 +217,7 @@ describe("the digest refresh rule", () => {
     expect(posts()).toBe(0);
     expect(store.digests[1].digest?.id).toBe(41);
     expect(store.digestOffSentence).toBe("AI is off: no API key on the server.");
+    expect(store.digestOffShort).toBe("No API key on the server.");
   });
 
   it("remembers the window per device and switches to its own digest", async () => {

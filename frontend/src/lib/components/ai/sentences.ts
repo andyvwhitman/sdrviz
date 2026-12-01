@@ -16,20 +16,26 @@ export function resetTime(status: AiStatus | null): string {
   return status?.spend?.resets_at ? clockHM(status.spend.resets_at) : "00:00";
 }
 
-/** The sentence for the whole feature being off or used up; null when it is on. */
-export function offSentence(status: AiStatus): string | null {
+/**
+ * The sentence for the whole feature being off or used up; null when it is on. A band has no title, so it gets the
+ * long form ("AI is off: no API key on the server."). A block already titled AI OFF gets the short form, and a bare
+ * "AI is off." has no short form at all (an empty sentence).
+ */
+export function offSentence(status: AiStatus, short = false): string | null {
   if (status.enabled) return null;
+  const lead = short ? "" : "AI is off: ";
+  const cap = (text: string): string => (short ? text[0].toUpperCase() + text.slice(1) : text);
   switch (status.reason) {
     case "no_api_key":
-      return "AI is off: no API key on the server.";
+      return `${lead}${cap("no API key on the server.")}`;
     case "bad_api_key":
-      return "AI is off: the server's API key was refused.";
+      return `${lead}${cap("the server's API key was refused.")}`;
     case "budget_zero":
-      return "AI is off: its daily budget is set to $0.";
+      return short ? "The daily AI budget is set to $0." : "AI is off: its daily budget is set to $0.";
     case "budget_exhausted":
       return `Today's AI budget is used up, back at ${resetTime(status)}.`;
     default:
-      return "AI is off.";
+      return short ? "" : "AI is off.";
   }
 }
 
@@ -42,16 +48,16 @@ function partSentence(feature: "chat" | "digest", reason: AiReason | null, statu
 /** The chat sentence and the block title above it; null when chat is available. */
 export function chatOff(status: AiStatus): { title: "AI OFF" | "ADMIN ONLY" | "LIMIT REACHED"; sentence: string } | null {
   if (!status.enabled) {
-    return { title: status.reason === "budget_exhausted" ? "LIMIT REACHED" : "AI OFF", sentence: offSentence(status) ?? "" };
+    return { title: status.reason === "budget_exhausted" ? "LIMIT REACHED" : "AI OFF", sentence: offSentence(status, true) ?? "" };
   }
   if (status.chat) return null;
   const title = status.chat_reason === "viewers_off" ? "ADMIN ONLY" : status.chat_reason === "budget_exhausted" ? "LIMIT REACHED" : "AI OFF";
   return { title, sentence: partSentence("chat", status.chat_reason, status) };
 }
 
-/** The digest sentence; null when the digest is available. */
-export function digestOff(status: AiStatus): string | null {
-  if (!status.enabled) return offSentence(status);
+/** The digest sentence (short form for a block titled AI OFF); null when the digest is available. */
+export function digestOff(status: AiStatus, short = false): string | null {
+  if (!status.enabled) return offSentence(status, short);
   return status.digest ? null : partSentence("digest", status.digest_reason, status);
 }
 

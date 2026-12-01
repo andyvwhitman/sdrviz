@@ -35,8 +35,18 @@ describe("the shells", () => {
     expect(read("../App.svelte")).toContain("<AppShell {route} staged>");
   });
 
-  it("keep the title block short and the clock in the bar", () => {
-    expect(read("components/TitleBlock.svelte")).not.toContain("{clock}");
+  it("keep the title block to the SIM tag and the map credit, and the clock in the bar", () => {
+    const block = read("components/TitleBlock.svelte");
+    for (const gone of ["{clock}", "WLT-1", "SCREEN", "BUILD", "scope", "compact"]) expect(block).not.toContain(gone);
+    expect(block).toContain("sim = false");
+  });
+
+  it("say nothing in the status line when there is nothing to say", () => {
+    expect(read("components/StatusLine.svelte")).not.toContain("NO OPEN EVENTS");
+  });
+
+  it("hide the screen name from 900 px up, where the selected tab names it", () => {
+    expect(read("styles/shell.css")).toMatch(/@media \(min-width: 900px\) \{ \.hud-screen-name \{ display: none; \} \}/);
   });
 
   it("mount the one AI panel, and the bar carries its two controls and the A key", () => {

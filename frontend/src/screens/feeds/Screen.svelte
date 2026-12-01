@@ -97,10 +97,6 @@
   );
   const shortId = (id: string): string => id.replace(/^feed-/, "");
 
-  $effect(() => {
-    shell.scope = tab === "sdr" && selectedFeed ? ["FEED", selectedFeed.short] : null;
-  });
-
   shell.newestStatusOnly = true;
 
   // -- status line: with no open event the shell shows the latest feed event up to the sim clock --
@@ -117,7 +113,7 @@
         const zone = now.tz.name;
         shell.statusFallback = last
           ? `${last.short} · ${last.state === "ok" ? "RECOVERED" : last.label} · ${fmt.clock(last.clock, zone)}`
-          : `NO SYSTEM EVENTS SINCE 00:00 ${zone}`;
+          : undefined;
       })
       .catch(() => {}); // the readout is decoration
     return () => (alive = false);

@@ -8,8 +8,6 @@
 .fb-hero .fb-age.is-stale { color: var(--state-stale); }
 .fb-hero .fb-rule { width: 1px; height: 40px; background: var(--grid); flex: none; }
 
-.fb-hero .fb-link { text-decoration: none; color: inherit; }
-.fb-hero .fb-link:hover .a { color: var(--ink); }
 .fb-hero .fb-jump { padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
 .fb-hero .fb-jump:hover { color: var(--ink); }
 .fb-hero .hero__stack .b.is-stale { color: var(--state-stale); }
@@ -23,7 +21,7 @@
 .fb-card__head { display: flex; align-items: center; gap: 8px; height: 24px; }
 .fb-card__id { font: 500 var(--fs-18)/1 var(--font-data); color: var(--ink); letter-spacing: 0; white-space: nowrap; }
 .fb-card__site { font: 600 var(--fs-13)/1 var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
-.fb-card__drv { margin-left: auto; font: 400 var(--fs-12)/1 var(--font-data); color: var(--ink-2); white-space: nowrap; }
+.fb-card__head .toggle { margin-left: auto; }
 .fb-card__head .toggle { margin-left: 12px; }
 .fb-card__state { display: flex; align-items: baseline; gap: 0; margin-top: 6px; height: 16px; font: 400 var(--fs-12)/16px var(--font-data); color: var(--ink-2); white-space: nowrap; overflow: hidden; }
 .fb-card__state .is-fault { color: var(--state-fault); }
@@ -39,7 +37,6 @@
 .fb-mini .k { font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); }
 .fb-mini .v { font: 400 var(--fs-13)/1 var(--font-data); color: var(--ink); white-space: nowrap; }
 .fb-mini .v .u { font-size: var(--fs-12); color: var(--ink-2); margin-left: 4px; }
-.fb-mini .v.is-nr { font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); color: var(--ink-3); }
 .fb-mini .v.is-blank { color: var(--ink-3); }
 .fb-mini .v.is-stale { color: var(--state-stale); }
 .fb-mini .v.is-set { color: var(--ink-2); }
@@ -105,18 +102,14 @@
 .fb-plot { position: relative; margin-top: 8px; }
 .fb-plot .bezel { position: absolute; }
 .fb-insp .kv { padding: 2px 0; }
-.fb-disc * { white-space: nowrap; }
 .fb-insp .kv > .k { color: var(--ink-3); }
 .fb-insp .kv.is-blank > .v { color: var(--ink-3); }
 .fb-insp .kv .v .tag-sim { margin-left: 6px; }
 .fb-insp .kv .v.is-fault, .fb-insp .kv .v .is-fault { color: var(--state-fault); }
 .fb-insp .kv .v .is-stale { color: var(--state-stale); }
-.fb-kv2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); column-gap: 24px; margin-top: 4px; }
+.fb-kv2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--kv-min, 260px), 1fr)); column-gap: 24px; margin-top: 4px; }
 .fb-kv2 .colhead { font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); padding: 6px 0 2px; }
-.fb-insp .fb-nr.is-solo { margin-left: 0; }
 .fb-insp .fb-nr { font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); color: var(--ink-3); margin-left: 8px; text-transform: uppercase; }
-.fb-disc { display: flex; align-items: center; gap: 16px; height: 24px; }
-.fb-disc .t-micro { color: var(--ink-3); }
 
 /* SVG text inside plots (11 px floor) */
 .fb-svg .lab  { font: 500 var(--fs-11) var(--font-label); letter-spacing: 0.1em; text-transform: uppercase; fill: var(--ink-3); }
@@ -135,8 +128,6 @@
 .fb-ph .mono { font: 400 var(--fs-11)/1 var(--font-data); color: var(--ink-2); }
 
 /* revision 2 · card head: the driver sits in a fixed right-aligned slot so every ENABLED toggle shares one x */
-.fb-card__drv.is-slot { flex: none; width: 80px; margin-left: auto; font-size: var(--fs-11); text-align: right; overflow: hidden; text-overflow: ellipsis; }
-.fb-card__drv.is-slot + .toggle { margin-left: 0; }
 .fb-card__head:has(.is-slot) .fb-card__site { min-width: 0; font-size: var(--fs-12); letter-spacing: 0.06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* coverage thumbnail: text keeps a bg-void halo so a route or ring never strikes through it */
 .fb-svg .fb-halo { paint-order: stroke; stroke: var(--bg-void); stroke-width: 4px; stroke-linejoin: round; }

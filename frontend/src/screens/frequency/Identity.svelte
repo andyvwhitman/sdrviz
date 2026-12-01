@@ -61,12 +61,14 @@
   const lastHeard = $derived(channel?.last_heard ?? null);
   /** the snapshot may know nothing of this channel (it is not on the listened node): the newest recording says when it spoke */
   const heard = $derived(lastHeard ? { ageS: cyclicAge(simClock.now, lastHeard.end_t), clock: lastHeard.clock } : (lastHeardFallback ?? null));
-  const via = $derived(channel?.tx?.via ?? "");
 
   const aar4 = $derived(info.aar_channel != null ? fmt.aar(info.aar_channel) : (channel?.aar4 ?? fmt.BLANK));
   const feeds = $derived((channel?.heard_by ?? []).map((id) => snapshot?.feeds.find((feed) => feed.id === id)?.short ?? id));
   /** each node the frequency is assigned to and whether it is enabled there (read-only; edited in Frequencies) */
   const nodes = $derived((info.assignments ?? []).map((a) => ({ short: snapshot?.feeds.find((feed) => feed.id === a.feed_id)?.short ?? a.feed_id, on: a.enabled })));
+  /** the node names (VIA, HEARD BY) are said only when more than one node is involved */
+  const multiNode = $derived(nodes.length > 1);
+  const via = $derived(multiNode ? (channel?.tx?.via ?? "") : "");
   const sub = $derived([info.railroad, info.use, ...(viewport.phone ? [] : [info.line])].filter(Boolean).join(" · "));
   const partial = $derived(channel?.coverage.state === "partial");
   const pips = $derived((channel?.coverage.pips ?? []).map((pip) => pip.state === "ok"));
@@ -88,10 +90,10 @@
   <div class="idp__hero" class:is-keyed={keyed} aria-live="off">
     {#if keyed}
       <PositionGlyph state="tx" /><span class="idp__k">KEYED</span>
-      <span class="idp__big is-tx">{fmt.dur(keyedElapsed ?? 0)}</span>
+      <span class="idp__big is-tx">{fmt.timer(keyedElapsed ?? 0)}</span>
     {:else if heard}
       <span class="idp__k">LAST HEARD</span>
-      <span class="idp__big">{fmt.age(heard.ageS)}</span>
+      <span class="idp__big" title="Last heard {heard.clock}">{fmt.age(heard.ageS)}</span>
     {:else}
       <span class="idp__k">NOT HEARD YET</span>
     {/if}
@@ -115,11 +117,9 @@
   <div class="idp__detail">
     <div class="idp__l2">
       <span class="idp__mhz"><span>{fmt.freq(info.freq_mhz)}</span> <span class="idp__unit">MHz</span><span class="idp__sub">&nbsp;·&nbsp;{[info.railroad, info.use].filter(Boolean).join(" · ")}{#if info.line}<span class="idp__route">&nbsp;·&nbsp;{info.line}</span>{/if}</span></span>
-      <span class="idp__r">
-        {#if keyed}<span class="idp__k idp__k2">KEYED</span>{#if via}VIA {via}{/if}{:else if heard}<span class="idp__k idp__k2">LAST HEARD</span><PositionGlyph state="idle" dim /> <span class="mono">{heard.clock}</span>{/if}
-      </span>
+      {#if keyed && via}<span class="idp__r">VIA {via}</span>{/if}
     </div>
-    {#if feeds.length}
+    {#if multiNode && feeds.length}
       <div class="idp__l3">HEARD BY <b>{feeds.join(" · ")}</b>{#if partial}<CoveragePips feeds={pips} />{/if}</div>
     {/if}
   </div>
@@ -145,7 +145,7 @@
       </div>
       <div class="id__mhz"><span>{fmt.freq(info.freq_mhz)}</span> <span class="id__unit">MHz</span><span class="id__sub"> · {sub}</span></div>
       <div class="id__more">
-        {#if feeds.length}<span>HEARD BY <b>{feeds.join(" · ")}</b></span>{/if}
+        {#if multiNode && feeds.length}<span>HEARD BY <b>{feeds.join(" · ")}</b></span>{/if}
         {#if nodes.length}
           <span class="id__nodes">NODES {#each nodes as node, i (node.short)}{#if i}{" · "}{/if}<b class="mono" class:is-off={!node.on}>{node.short} {node.on ? "ON" : "OFF"}</b>{/each}</span>
         {/if}
@@ -156,7 +156,7 @@
     <div class="id__hero" class:is-keyed={keyed} aria-live="off">
       {#if keyed}
         <span class="id__k"><PositionGlyph state="tx" /> KEYED</span>
-        <span class="id__big is-tx">{fmt.dur(keyedElapsed ?? 0)}</span>
+        <span class="id__big is-tx">{fmt.timer(keyedElapsed ?? 0)}</span>
         {#if via}<span class="id__via">VIA {via}</span>{/if}
       {:else if heard}
         <span class="id__k">LAST HEARD</span>
@@ -172,7 +172,7 @@
   <button class="id__lid" type="button" aria-expanded={lidOpen} onclick={ontogglelid}><Glyph name={lidOpen ? "chevron-down" : "chevron-right"} /> ABOUT THIS FREQUENCY</button>
   {#if lidOpen}
     <div class="id__lidbody">
-      {#if feeds.length}<p>HEARD BY <b>{feeds.join(" · ")}</b></p>{/if}
+      {#if multiNode && feeds.length}<p>HEARD BY <b>{feeds.join(" · ")}</b></p>{/if}
       {#if info.notes}<p class="id__notes">{info.notes}</p>{/if}
     </div>
   {/if}
@@ -247,20 +247,18 @@
   .idp__l3 { font: 500 var(--fs-13)/1.3 var(--font-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-2); }
   .idp__l3 b { font-weight: 500; color: var(--ink); }
   .idp__line--page { top: var(--header-h); }
-  .idp__k2 { display: none; margin-right: 6px; }
   .idp__crumb { padding: 0 16px; background: var(--bg-void); }
   .idp__lid { padding: 0 16px; background: var(--bg-void); }
   .idp__lidbody { margin: 0; }
   @container pane (min-width: 560px) { .idp__route { display: inline; } }
-  /* a narrow column (a phone, or the pane dragged thin): the hero is the age alone at 24 px; its label and the
-     clock time move to line 2 */
+  /* a narrow column (a phone, or the pane dragged thin): the hero's age is 24 px */
   @container pane (max-width: 479px) {
     .idp__line { gap: 8px; padding: 0 12px; }
     .idp__aar { font-size: var(--fs-18); }
     .idp__name { font-size: var(--fs-18); }
     .idp__big { font-size: var(--fs-24); }
-    .idp__hero > .idp__k { display: none; }
-    .idp__k2 { display: inline; }
+    /* the label sits over the age, so the name keeps its width */
+    .idp__hero:not(.is-keyed) { flex-direction: column; align-items: flex-end; gap: 3px; }
     .idp__detail { padding-inline: 12px; }
     .idp__l2 { flex-wrap: wrap; row-gap: 2px; }
   }

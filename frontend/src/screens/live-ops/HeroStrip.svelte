@@ -36,9 +36,9 @@
   {#if hero.mode === "keyed"}
     <button class="lo-herosel" type="button" title="Select {hero.label}" onclick={() => onselect?.(hero.id)}>
       <span class="hero__big is-tx">{hero.aar4}</span>
-      <span class="hero__stack"><span class="a">{hero.label}</span><span class="b">KEYED · VIA {hero.via}</span></span>
+      <span class="hero__stack"><span class="a">{hero.label}</span><span class="b">KEYED</span></span>
     </button>
-    <span class="hero__big is-tx">{fmt.dur(hero.elapsedS)}</span>
+    <span class="hero__big is-tx">{fmt.timer(hero.elapsedS)}</span>
     {#if hero.others.length}
       <span class="hero__list">+{hero.others.length}{#each hero.others as other (other.id)}{" · "}<button class="lo-herolink" type="button" title="Select {other.aar4}" onclick={() => onselect?.(other.id)}>{other.aar4}</button>{/each}</span>
     {/if}

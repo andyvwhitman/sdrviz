@@ -17,7 +17,9 @@
   const nodeLine = $derived(
     columns.length === 0
       ? "NO NODES"
-      : `ON ${columns.length} NODE${columns.length === 1 ? "" : "S"} · ${columns.map((c) => `${c.short} ${counts?.perNode[c.feedId] ?? BLANK}`).join(" · ")}`,
+      : columns.length === 1
+        ? `ON ${columns[0].short}`
+        : `ON ${columns.length} NODES`,
   );
 </script>
 

@@ -2,7 +2,6 @@
   /** Hero strip (spec 9.4): feeds nominal n/m, the worst feeds, the transit feeds, and what the feeds hear. */
   import Glyph from "$lib/components/Glyph.svelte";
   import PositionGlyph from "$lib/components/PositionGlyph.svelte";
-  import { followLink } from "$lib/router.svelte";
   import * as fmt from "$lib/hud/fmt";
   import type { Feed, LiveState } from "$lib/types/live";
   import type { TransitSource } from "$lib/types/sources";
@@ -36,14 +35,7 @@
   }
   const ranked = $derived(((snapshot.header.feeds_hero_ranked ?? []) as Ranked[]).flatMap((r) => (feeds.has(r.feed_id) ? [{ r, feed: feeds.get(r.feed_id) as Feed }] : [])));
 
-  /** channels the enabled feeds hear */
-  const heardCount = $derived(new Set(enabled.flatMap((f) => f.hears)).size);
   const transit = $derived(sources ? transitSummary(sources, now) : null);
-
-  /** key-ups on air, as a quiet count of receptions */
-  const live = $derived(snapshot.active_transmissions ?? []);
-  const receptionCount = $derived(live.reduce((n, t) => n + (t.receptions?.length ?? 0), 0));
-  const receivingFeeds = $derived(new Set(live.flatMap((t) => (t.receptions ?? []).map((r) => r.feed_id))).size);
 </script>
 
 <div class="hero fb-hero">
@@ -61,18 +53,10 @@
     </span>
   {/each}
   <span class="hero__aside">
-    {#if live.length}
-      <span class="hero__stack"><span class="a">{receptionCount} RECEPTIONS</span><span class="b">ON {receivingFeeds} {receivingFeeds === 1 ? "FEED" : "FEEDS"}</span></span>
-      <span class="fb-rule"></span>
-    {/if}
-    <a class="hero__stack fb-link" href="/frequencies" onclick={followLink}>
-      <span class="a">{heardCount} ENABLED ON {enabled.length} {enabled.length === 1 ? "NODE" : "NODES"} <Glyph name="chevron-right" /></span><span class="b">OPEN THE FREQUENCIES LIST</span>
-    </a>
     {#if transit}
-      <span class="fb-rule"></span>
       <span class="hero__stack">
         <button type="button" class="a fb-jump" onclick={onshowtransit}>TRANSIT {transit.fresh}/{transit.enabled} FRESH <Glyph name="chevron-right" /></button>
-        <span class="b {transit.worst?.tone ?? ''}">{transit.worst?.text ?? "ALL FEEDS CURRENT"}</span>
+        {#if transit.worst}<span class="b {transit.worst.tone}">{transit.worst.text}</span>{/if}
       </span>
     {/if}
   </span>

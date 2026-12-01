@@ -103,8 +103,8 @@
   {#if draft}
     <h4 class="fb-form__h">CONNECTION</h4>
     <div class="fb-form__grid">
-      <Field label="NAME" bind:value={draft.name} text error={errors.name} hint="Shown on Feeds and the map" />
-      <Field label="HOST" bind:value={draft.host} text error={errors.host} hint="rtl_tcp server, e.g. sdr.local" />
+      <Field label="NAME" bind:value={draft.name} text error={errors.name} />
+      <Field label="HOST" bind:value={draft.host} text error={errors.host} hint="rtl_tcp server." placeholder="sdr.local" />
       <Field label="PORT" bind:value={draft.port} error={errors.port} />
     </div>
 

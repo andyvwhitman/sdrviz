@@ -50,9 +50,9 @@
     {locate === "locating" ? "LOCATING…" : "USE MY LOCATION"}
   </button>
   {#if locate === "denied"}
-    <p class="pk__note">LOCATION BLOCKED · PICK A STATION</p>
+    <p class="pk__note">LOCATION BLOCKED</p>
   {:else if locate === "unavailable"}
-    <p class="pk__note">LOCATION UNAVAILABLE · PICK A STATION</p>
+    <p class="pk__note">LOCATION UNAVAILABLE</p>
   {:else}
     <p class="pk__note pk__note--quiet">USE MY LOCATION TO TIME TRAINS TO THIS SPOT</p>
   {/if}

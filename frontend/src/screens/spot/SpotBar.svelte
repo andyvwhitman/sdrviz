@@ -29,7 +29,7 @@
     !spot ? "NO SPOT" : `SPOT \u00b7 ${spot.name ?? (nearName ? `NEAR ${nearName}` : `${spot.lat.toFixed(4)}, ${spot.lon.toFixed(4)}`)}`,
   );
   const sub = $derived.by(() => {
-    if (!spot) return "PICK A STATION OR USE MY LOCATION";
+    if (!spot) return "";
     const parts = [how];
     if (line && !far) parts.push(`${distanceText(line.distance_m)} FROM TRACK`);
     return parts.join(" · ");
@@ -43,7 +43,7 @@
     </svg>
     <span class="sb__text">
       <span class="sb__title">{heading}</span>
-      <span class="sb__sub">{sub}</span>
+      {#if sub}<span class="sb__sub">{sub}</span>{/if}
     </span>
     <span class="sb__caret" aria-hidden="true"><Glyph name={open ? "chevron-up" : "chevron-down"} /></span>
   </button>

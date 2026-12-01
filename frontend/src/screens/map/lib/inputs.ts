@@ -30,7 +30,9 @@ export function feedLook(f: Feed, hearing: number, squelch = false): FeedLook {
     ? f.label
     : stale
       ? `STALE · AGE ${f.in_state_label || fmt.age(f.last_sample_age_s, "age")}`
-      : `${f.coverage_radius_km} KM · ${fmt.snr(f.snr_db)}`;
+      : f.snr_db == null
+        ? ""
+        : fmt.snr(f.snr_db); // a healthy feed has no line 2 without an SNR: the range rings label the radius
   return {
     fault,
     stale,

@@ -76,6 +76,24 @@
     [r.route_name, `${tab === "passing" ? "APPROX. " : ""}SCHEDULED ${hhmm(r.scheduled)}`, r.estimated ? `EXPECTED ${hhmm(r.estimated)}` : "NO REALTIME"].filter(Boolean).join(" · ");
   const isPass = (r: BoardRow | PassRow): r is PassRow => "approx" in r;
 
+  /** the docked route row scrolls sideways: an edge with chips out of sight fades, as the key-up strip does */
+  let routesEl = $state<HTMLElement>();
+  let moreLeft = $state(false);
+  let moreRight = $state(false);
+  function measureRoutes(): void {
+    if (!routesEl) return;
+    moreLeft = routesEl.scrollLeft > 1;
+    moreRight = routesEl.scrollLeft + routesEl.clientWidth < routesEl.scrollWidth - 1;
+  }
+  $effect(() => {
+    const el = routesEl;
+    if (!el) return;
+    measureRoutes();
+    const observer = new ResizeObserver(measureRoutes);
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
+
   /** scroll to the first upcoming row */
   let listEl = $state<HTMLElement>();
   $effect(() => {
@@ -121,7 +139,7 @@
 
 <Panel title={board?.stop.name ?? name ?? stopId} kind="STATION · {board?.stop.kind ?? 'STOP'}" label="Station {board?.stop.name ?? name}" {...controls}>
   {#if board?.routes.length && !viewport.phone}
-    <div class="sw-chips sw-routes" class:is-wide={controls.full}>{@render routeChips(board.routes)}</div>
+    <div class="sw-chips sw-routes" class:is-wide={controls.full} class:more-left={moreLeft} class:more-right={moreRight} bind:this={routesEl} onscroll={measureRoutes}>{@render routeChips(board.routes)}</div>
   {/if}
   <div class="sw-chips">
     <Chip text="DEPARTURES" kind="filter" button pressed={tab === "departures"} onclick={() => (tab = "departures")} />
@@ -135,7 +153,7 @@
     </div>
   {/if}
   <section class="inspector__sec sw-board" class:is-wide={controls.full}>
-    <h4>{tab === "departures" ? "LEFT / LEAVING" : tab === "arrivals" ? "ARRIVED / ARRIVING" : "PASSED / PASSING (APPROX.)"} · LAST {BACK_MIN} MIN · NEXT {AHEAD_MIN / 60} H</h4>
+    <h4>LAST {BACK_MIN} MIN · NEXT {AHEAD_MIN / 60} H{tab === "passing" ? " · TIMES APPROX." : ""}</h4>
     {#if board}
       <div class="sw-row sw-head" aria-hidden="true">
         <span class="sw-t">TIME</span><span class="sw-n">TRAIN</span>{#if controls.full}<span class="sw-r">SERVICE</span>{/if}<span class="sw-d">{tab === "arrivals" ? "FROM" : "TO"}</span><span class="sw-trk">{tab === "passing" ? "" : "TRACK"}</span><span class="sw-g">{tab === "passing" ? "" : "STATUS"}</span>
@@ -143,7 +161,7 @@
       <div class="sw-list" bind:this={listEl}>
         {#each passed as r (`${r.trip_id}-${r.scheduled}`)}{@render line(r)}{/each}
         <div class="sw-now" role="separator"><span>NOW</span></div>
-        {#each ahead as r (`${r.trip_id}-${r.scheduled}`)}{@render line(r)}{:else}<div class="sw-none">NOTHING IN THE NEXT {AHEAD_MIN / 60} HOURS</div>{/each}
+        {#each ahead as r (`${r.trip_id}-${r.scheduled}`)}{@render line(r)}{:else}<div class="sw-none">NOTHING DUE</div>{/each}
       </div>
     {:else}
       <div class="sw-none">{failed ? "BOARD UNAVAILABLE" : "LOADING BOARD"}</div>
@@ -162,6 +180,9 @@
   .sw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   /* docked, the routes are one row to scroll sideways; maximized they wrap */
   .sw-routes:not(.is-wide) { flex-wrap: nowrap; overflow-x: auto; flex: none; padding-bottom: 4px; }
+  .sw-routes.more-left:not(.is-wide) { mask-image: linear-gradient(90deg, transparent, #000 24px); }
+  .sw-routes.more-right:not(.is-wide) { mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+  .sw-routes.more-left.more-right:not(.is-wide) { mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
   .sw-board { flex: 1; min-height: 160px; display: flex; flex-direction: column; }
   .sw-list { flex: 1; min-height: 0; overflow-y: auto; margin-right: -8px; padding-right: 8px; }
   /* docked: two lines, the train and its time over the far end, the track and the state word */
@@ -173,7 +194,9 @@
   .sw-t { grid-area: t; } .sw-n { grid-area: n; } .sw-d { grid-area: d; } .sw-trk { grid-area: k; } .sw-g { grid-area: g; text-align: right; } .sw-s { grid-area: s; text-align: right; }
   .sw-r { grid-area: r; }
   .sw-board.is-wide .sw-row { grid-template-columns: 130px 130px 1fr 1fr 64px 120px 110px; grid-template-areas: "t n r d k g s"; }
-  .sw-head { cursor: default; padding-top: 0; font: 500 var(--fs-11)/1.2 var(--font-label); letter-spacing: 0.08em; color: var(--ink-3); }
+  .sw-head { cursor: default; padding-top: 0; }
+  /* every head cell is a label: the time and train cells would otherwise take the row's .sw-t / .sw-n type */
+  .sw-head > span { font: 500 var(--fs-11)/1.2 var(--font-label); letter-spacing: 0.08em; color: var(--ink-3); }
   .sw-head { grid-template-areas: "t n g"; }
   .sw-board.is-wide .sw-head { grid-template-areas: "t n r d k g s"; }
   .sw-board:not(.is-wide) .sw-head .sw-d, .sw-board:not(.is-wide) .sw-head .sw-trk { display: none; }

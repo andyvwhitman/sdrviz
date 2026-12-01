@@ -55,33 +55,29 @@
 </script>
 
 <div class="tl" class:is-compact={compact}>
-  <button class="tl__head" aria-expanded={open} onclick={() => (open = !open)}>
-    <span class="tl__caret" class:is-open={open} aria-hidden="true"></span>
+  <button class="tl__head" aria-expanded={open && sorted.length > 0} disabled={!sorted.length} onclick={() => (open = !open)}>
+    {#if sorted.length}<span class="tl__caret" class:is-open={open} aria-hidden="true"></span>{/if}
     TRAINS IN VIEW · {vehicles.length}
   </button>
-  {#if open}
-    {#if sorted.length}
-      <div class="tl__rows" role="table" aria-label="Trains in view">
-        <div class="tl__row tl__cols" role="row">
-          <span>TRAIN</span><span>SERVICE</span><span>OPERATOR</span>
-          {#if !compact}<span>ORIGIN</span>{/if}<span>NEXT STATION</span>{#if !compact}<span>DESTINATION</span>{/if}<span class="r">STATUS</span><span></span>
-        </div>
-        {#each sorted as v (v.id)}
-          <button class="tl__row" class:is-sel={selectedId === v.id} role="row" onclick={() => onselect(v.id)}>
-            <span class="num">{v.train ?? BLANK}</span>
-            <span>{v.route_name ?? BLANK}</span>
-            <span>{v.agency}</span>
-            {#if !compact}<span title={v.origin ?? ""}>{short(v.origin)}</span>{/if}
-            <span title={v.next_stop?.name ?? ""}>{short(v.next_stop?.name)}</span>
-            {#if !compact}<span title={v.destination ?? v.headsign ?? ""}>{short(v.destination ?? v.headsign)}</span>{/if}
-            <span class="r" title={trainTitle(v)}><Delay {...delayCell(v.delay_s)} suspect={v.delay_suspect} /></span>
-            <span class="tl__mark is-{freshness(ageOf(v), v.stale_after_s)}" use:flash={v.updated} title="{sinceText(ageOf(v))} since fresh data"></span>
-          </button>
-        {/each}
+  {#if open && sorted.length}
+    <div class="tl__rows" role="table" aria-label="Trains in view">
+      <div class="tl__row tl__cols" role="row">
+        <span>TRAIN</span><span>SERVICE</span><span>OPERATOR</span>
+        {#if !compact}<span>ORIGIN</span>{/if}<span>NEXT STATION</span>{#if !compact}<span>DESTINATION</span>{/if}<span class="r">STATUS</span><span></span>
       </div>
-    {:else}
-      <div class="tl__none">NO TRAINS IN THIS VIEW</div>
-    {/if}
+      {#each sorted as v (v.id)}
+        <button class="tl__row" class:is-sel={selectedId === v.id} role="row" onclick={() => onselect(v.id)}>
+          <span class="num">{v.train ?? BLANK}</span>
+          <span>{v.route_name ?? BLANK}</span>
+          <span>{v.agency}</span>
+          {#if !compact}<span title={v.origin ?? ""}>{short(v.origin)}</span>{/if}
+          <span title={v.next_stop?.name ?? ""}>{short(v.next_stop?.name)}</span>
+          {#if !compact}<span title={v.destination ?? v.headsign ?? ""}>{short(v.destination ?? v.headsign)}</span>{/if}
+          <span class="r" title={trainTitle(v)}><Delay {...delayCell(v.delay_s)} suspect={v.delay_suspect} /></span>
+          <span class="tl__mark is-{freshness(ageOf(v), v.stale_after_s)}" use:flash={v.updated} title="{sinceText(ageOf(v))} since fresh data"></span>
+        </button>
+      {/each}
+    </div>
   {/if}
 </div>
 
@@ -91,7 +87,8 @@
     display: flex; align-items: center; gap: 8px; width: fit-content; padding: 0; border: 0; background: none; cursor: pointer;
     font: 500 var(--fs-11)/16px var(--font-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3);
   }
-  .tl__head:hover { color: var(--ink-2); }
+  .tl__head:hover:not(:disabled) { color: var(--ink-2); }
+  .tl__head:disabled { cursor: default; }
   @media (pointer: coarse) { .tl__head { min-height: 32px; } }
   .tl__caret { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid currentColor; transform: rotate(-90deg); transition: transform var(--t-micro); }
   .tl__caret.is-open { transform: none; }
@@ -126,5 +123,4 @@
   .tl__row.is-sel { background: var(--bg-raised); box-shadow: inset 2px 0 0 var(--state-select); }
   .tl__cols { position: sticky; top: 0; cursor: default; background: var(--bg-void); font: 500 var(--fs-11)/1.2 var(--font-label); letter-spacing: var(--track-label); color: var(--ink-3); }
   .tl__cols:hover { background: var(--bg-void); }
-  .tl__none { font: 500 var(--fs-11)/1.2 var(--font-label); letter-spacing: 0.08em; color: var(--ink-3); padding: 4px 0; }
 </style>

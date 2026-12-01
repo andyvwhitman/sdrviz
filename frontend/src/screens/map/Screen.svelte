@@ -17,7 +17,6 @@
   import { router } from "$lib/router.svelte";
   import { ai } from "$lib/stores/ai.svelte";
   import { live } from "$lib/stores/live.svelte";
-  import { shell } from "$lib/stores/shell.svelte";
   import { simClock } from "$lib/stores/simClock.svelte";
   import { transit } from "$lib/stores/transit.svelte";
   import { ui } from "$lib/stores/ui.svelte";
@@ -171,7 +170,6 @@
   const showTerminal = (id: string): void => {
     focus = { id, n: (focus?.n ?? 0) + 1 };
   };
-  let moved = $state(false);
   /** a terminal is in view (geo) or has a schematic (schematic mode): the TERMINALS chip shows */
   const hasTerminals = $derived(mode === "geo" ? terminals.length > 0 : !!data?.detail);
 
@@ -181,11 +179,8 @@
     userLocation.start();
     return () => userLocation.stop();
   });
-  const locateText = $derived(userLocation.status === "denied" || userLocation.status === "unavailable" ? "LOCATE N/A" : userLocation.fix ? "LOCATE" : "LOCATING");
-  $effect(() => {
-    shell.scope = ["MODE", mode === "geo" ? "GEO" : "SCHEMATIC"];
-    shell.statusFallback = `MAP · ${mode === "geo" ? "GEO" : "SCHEMATIC"} · ${moved ? "CUSTOM VIEW" : "DEFAULT VIEW"} · ZOOM ${zoomText}X`;
-  });
+  const locateText = $derived(userLocation.fix ? "LOCATE" : "LOCATING");
+  const locateDead = $derived(userLocation.status === "denied" || userLocation.status === "unavailable");
 
   // ---- overlays are label obstacles: measured (offset geometry, immune to the stage scale)
   let termsOpen = $state(false);
@@ -297,7 +292,7 @@
         inspectorWidth={selection && !phone ? INSPECTOR_W : 0}
         onselect={select}
         onpointer={(p) => (pointer = p)}
-        onview={(k, m) => ((zoom = k), (moved = m))}
+        onview={(k) => (zoom = k)}
         onareas={(a) => (terminals = a)}
         {focus}
         {locate}
@@ -322,8 +317,7 @@
       <div class="mp-readout__row">
         <span class="hero__big">{counts?.trains ?? fmt.BLANK}</span>
         <span class="hero__stack">
-          <span class="a">TRAIN{counts?.trains === 1 ? "" : "S"}{#if !terse}{" TRACKED"}{/if} {#if counts?.sim}<SimTag />{/if}{#if counts?.live && !heroCountOnly}<span class="mp-live-n"> · {counts.live} LIVE</span>{/if}</span>
-          <span class="b" class:is-hidden={heroCountOnly}>{fmt.plural(counts?.feeds ?? 0, "FEED")} · {fmt.plural(counts?.stations ?? 0, "STATION")} · {fmt.plural(counts?.detectors ?? 0, "DETECTOR")}</span>
+          <span class="a">TRAIN{counts?.trains === 1 ? "" : "S"}{#if !terse}{" TRACKED"}{/if} {#if counts?.sim}<SimTag />{/if}{#if counts && counts.live > 0 && counts.live < counts.trains && !heroCountOnly}<span class="mp-live-n"> · {counts.live} LIVE</span>{/if}</span>
         </span>
       </div>
       <TrainList fetchedAt={transit.fetchedAt} vehicles={inView} selectedId={trainId} onselect={(id) => openTrain(id, true)} compact={phone || width - (current ? PANEL_W : 0) < 1500} folded={listFolded} />
@@ -333,7 +327,7 @@
     <div class="mp-ctl" bind:this={ctlEl}>
       <Chip text="GEO" kind="filter" button pressed={mode === "geo"} onclick={() => setMode("geo")} />
       {#if !phone}<Chip text="SCHEMATIC" kind="filter" button pressed={mode === "schematic"} onclick={() => setMode("schematic")} />{/if}
-      {#if mode === "geo" && !station}
+      {#if mode === "geo" && !station && !locateDead}
         <Chip text={locateText} kind="filter" button onclick={() => userLocation.fix && (locate = { n: (locate?.n ?? 0) + 1 })} />
       {/if}
       {#if mode === "geo" && !station}
@@ -366,7 +360,7 @@
     {#if phone}
       <div class="mp-attrib" bind:this={attribEl}><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
     {/if}
-    <div class="mp-cursor" bind:this={cursorEl}><span class="k">POINTER</span>{pointerText}</div>
+    <div class="mp-cursor" class:is-idle={!pointer} bind:this={cursorEl}><span class="k">POINTER</span>{pointerText}</div>
 
     {#if demo}
       <div class="mp-demo">

@@ -16,7 +16,7 @@
   import Panel, { type PanelControls } from "./Panel.svelte";
   import Delay from "./Delay.svelte";
   import { estMark, PASS_LABEL, passTime, stopCode, stopTimes } from "./lib/boardView";
-  import { ageNow, ageText, clockOf, delayCell, hhmm, hhmmss, isStale, timeTag, trainTitle } from "./lib/transitView";
+  import { ageNow, ageText, delayCell, hhmm, isStale, timeTag, trainTitle } from "./lib/transitView";
 
   interface Props extends PanelControls {
     /** a trip id, or the id of a running train that has none */
@@ -116,29 +116,21 @@
   {#snippet status()}<span class="tw-glance" class:tw-stale={stale} class:tw-live={!stale && vehicle?.position === "realtime"}>{glance}{stale && !gone ? " · STALE" : ""}</span>{/snippet}
   <div class="tw-cols" class:is-wide={controls.full} class:is-phone={phone}>
     <section class="inspector__sec">
-      <h4>STATUS</h4>
-      <!-- a phone drops SERVICE, DATA AS OF and LAST REFRESH: the subtitle already says the service and the age -->
-      {#if !phone}
-        <KeyValue label="SERVICE">
-          <span class="tw-nm">{#if routeId && service}<button class="tw-link" title="Timetable of this route" onclick={() => onroute(routeId)}>{service}</button>{:else}{service ?? BLANK}{/if}</span>
-        </KeyValue>
-      {/if}
-      <KeyValue label="OPERATOR"><span class="tw-nm">{agency}</span></KeyValue>
-      <KeyValue label="ROUTE"><span class="tw-nm">{vehicle?.origin ? cleanName(vehicle.origin) : BLANK} <Glyph name="arrow-right" /> {cleanName(vehicle?.destination ?? vehicle?.headsign ?? trip?.headsign ?? BLANK)}</span></KeyValue>
+      <KeyValue label="ROUTE">
+        <span class="tw-nm">
+          {#snippet route()}{vehicle?.origin ? cleanName(vehicle.origin) : BLANK} <Glyph name="arrow-right" /> {cleanName(vehicle?.destination ?? vehicle?.headsign ?? trip?.headsign ?? BLANK)}{/snippet}
+          {#if routeId}<button class="tw-link" title="Timetable of this route" onclick={() => onroute(routeId)}>{@render route()}</button>{:else}{@render route()}{/if}
+        </span>
+      </KeyValue>
       {#if vehicle}
         <KeyValue label="NEXT STOP">
           {#if vehicle.next_stop}<span class="tw-nm">{cleanName(vehicle.next_stop.name)}</span> · <span class="tw-num">{hhmm(vehicle.next_stop.eta ?? vehicle.next_stop.scheduled)}</span>{:else}{BLANK}{/if}
         </KeyValue>
         <KeyValue label="DELAY"><Delay {...delayCell(vehicle.delay_s, true)} suspect={vehicle.delay_suspect} /></KeyValue>
         <KeyValue label="SPEED" value={vehicle.speed_mph == null ? BLANK : String(Math.round(vehicle.speed_mph))} unit="MPH" />
-        <KeyValue label="POSITION"><span class:tw-est={vehicle.position === "estimated"}>{vehicle.position === "realtime" ? "REALTIME" : "ESTIMATED FROM SCHEDULE"}</span></KeyValue>
-        <div class="tw-fresh" class:is-stale={stale}>
-          {#if !phone}<KeyValue label="DATA AS OF" value={hhmmss(vehicle.updated)} />{/if}
-          <KeyValue label="AGE">
-            <span class:tw-stale={stale}>{gone ? "NO LONGER REPORTING" : age == null ? BLANK : `${ageText(age)} AGO${stale ? " · STALE" : ""}`}</span>
-          </KeyValue>
-          {#if !phone}<KeyValue label="LAST REFRESH" value={clockOf(fetchedAt)} />{/if}
-        </div>
+        <!-- the subtitle's glance says live or stale; these two rows are the exceptions -->
+        {#if vehicle.position === "estimated"}<KeyValue label="POSITION"><span class="tw-est">ESTIMATED FROM SCHEDULE</span></KeyValue>{/if}
+        {#if gone}<KeyValue label="AGE"><span class="tw-stale">NO LONGER REPORTING</span></KeyValue>{/if}
       {:else}
         <KeyValue label="POSITION" value="NO LIVE POSITION" />
         {#if trip}<KeyValue label="SERVICE DATE" value={trip.service_date} />{/if}
@@ -184,7 +176,6 @@
   .tw-cols { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
   .tw-cols.is-wide { display: grid; grid-template-columns: minmax(340px, 420px) 1fr; gap: 32px; align-items: start; }
   .tw-cols.is-wide .tw-stops { align-self: stretch; }
-  .is-stale { opacity: 0.75; }
   .tw-nm { font: var(--type-name); letter-spacing: var(--track-name); text-transform: uppercase; }
   .tw-num { font: var(--type-num); }
   .tw-est { color: var(--ink-2); }

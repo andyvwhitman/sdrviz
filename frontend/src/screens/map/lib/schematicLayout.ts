@@ -392,7 +392,7 @@ export function layoutSchematic(input: SchematicInput): SchematicLayout {
   // coverage strip: which spine points each feed reaches
   const spineItems = chains["r-nec"].map((k) => pos[k]);
   const y0 = H - feeds.length * 22 - 46;
-  const headline = "NEC · RF&P POINTS INSIDE EACH FEED’S NOMINAL RADIUS";
+  const headline = "NEC · RF&P POINTS IN RANGE";
   const stripHead: SchText[] = [
     { text: "COVERAGE", x: S.left - 16, y: y0 - 22, anchor: "end", cls: "lab" },
     { text: headline, x: S.left, y: y0 - 22, anchor: "start", cls: "lab" },

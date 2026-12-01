@@ -117,7 +117,6 @@
   const radiusKm = $derived(store.data?.position.radius_km ?? 1);
   const near = $derived(store.spot ? nearestStop(store.stops, store.spot.lon, store.spot.lat, NEAR_STATION_KM) : null);
   const nearName = $derived(near ? displayName(near) : null);
-  const spotLabel = $derived(store.spot?.name ?? nearName ?? "SPOT");
 
   const pending = $derived(!!store.spot && !store.data && !store.failed);
   const emptyText = $derived(
@@ -125,11 +124,10 @@
   );
 
   $effect(() => {
-    const parts = ["SPOT"];
-    if (store.spot) parts.push(spotLabel, `${rows.coming.length} TRAINS ${windowText}`);
+    const parts = [];
     if (store.failed) parts.push("NO LINK · LAST TABLE");
-    if (awake) parts.push("AWAKE");
-    shell.statusFallback = parts.join(" · ").toUpperCase();
+    if (awake) parts.push("SCREEN AWAKE");
+    shell.statusFallback = parts.join(" · ") || undefined;
   });
 
   function pick(spot: Spot): void {
@@ -166,32 +164,38 @@
       {/if}
     </div>
     <div class="sp__hero"><Hero {next} empty={emptyText} {pending} after={fromClock} /></div>
-    <div class="sp__timeline">
-      <Timeline
-        rows={[...all.passed, ...all.coming]}
-        bind:offsetMin={store.offsetMin}
-        horizonMin={store.horizonMin}
-        nowMs={store.now}
-        leftArm={arms.left}
-        rightArm={arms.right}
-        onhorizon={(minutes) => store.setHorizon(minutes)}
-        onopen={openRow}
-      />
-    </div>
-  </div>
-
-  <div class="sp__filters">
-    <span class="sp__count">{rows.coming.length} {rows.coming.length === 1 ? "TRAIN" : "TRAINS"} · {windowText}</span>
-    {#if agencies.length > 1}
-      <label class="sp__opr">
-        <span class="sp__opr-k">OPERATOR</span>
-        <select bind:value={store.agency}>
-          <option value={null}>ALL</option>
-          {#each agencies as agency (agency)}<option value={agency}>{agency.toUpperCase()}</option>{/each}
-        </select>
-      </label>
+    {#if store.spot}
+      <div class="sp__timeline">
+        <Timeline
+          rows={[...all.passed, ...all.coming]}
+          bind:offsetMin={store.offsetMin}
+          horizonMin={store.horizonMin}
+          nowMs={store.now}
+          leftArm={arms.left}
+          rightArm={arms.right}
+          onhorizon={(minutes) => store.setHorizon(minutes)}
+          onopen={openRow}
+        />
+      </div>
     {/if}
   </div>
+
+  {#if store.spot && (rows.coming.length || agencies.length > 1)}
+    <div class="sp__filters">
+      {#if rows.coming.length}
+        <span class="sp__count">{rows.coming.length} {rows.coming.length === 1 ? "TRAIN" : "TRAINS"} · {windowText}</span>
+      {/if}
+      {#if agencies.length > 1}
+        <label class="sp__opr">
+          <span class="sp__opr-k">OPERATOR</span>
+          <select bind:value={store.agency}>
+            <option value={null}>ALL</option>
+            {#each agencies as agency (agency)}<option value={agency}>{agency.toUpperCase()}</option>{/each}
+          </select>
+        </label>
+      {/if}
+    </div>
+  {/if}
 
   {#if store.failed && store.data}
     <p class="sp__note">NO LINK TO TRAIN DATA · SHOWING THE LAST TABLE</p>
@@ -199,7 +203,5 @@
 
   {#if rows.passed.length || rows.coming.length}
     <TrainRows {rows} {selected} bind:expanded onselect={(key) => (selected = key)} />
-  {:else if store.data}
-    <p class="sp__empty">{emptyText}</p>
   {/if}
 </div>

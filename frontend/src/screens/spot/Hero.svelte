@@ -24,9 +24,9 @@
   const big = $derived(pending || !next ? BLANK : after ? `${next.approx ? "~" : ""}${hhmm(next.train.eta)}` : etaText(next));
 </script>
 
-<section class="nx" aria-live="polite">
+<section class="nx" class:nx--bare={!next && !pending} aria-live="polite">
   <div class="nx__k">{label}</div>
-  <div class="nx__big">{big}</div>
+  {#if next || pending}<div class="nx__big">{big}</div>{/if}
   <div class="nx__text">
     {#if next}
       <span class="nx__tag">{next.tag}</span>
@@ -48,6 +48,7 @@
     display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "k k" "big text" "basis basis";
     column-gap: 16px; row-gap: 2px; align-items: center; padding: 6px 16px 8px; min-width: 0;
   }
+  .nx--bare { grid-template-areas: "k k" "text text" "basis basis"; }
   .nx__k { grid-area: k; font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); color: var(--ink-2); }
   .nx__big { grid-area: big; font: 400 var(--fs-32)/1.05 var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
   .nx__text { grid-area: text; display: grid; min-width: 0; }

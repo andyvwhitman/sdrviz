@@ -50,6 +50,7 @@
 
 .mp-cursor { position: absolute; right: calc(24px + max(var(--pn-w, 0px), var(--ai-dock, 0px))); bottom: 12px; font: 400 var(--fs-11)/1 var(--font-data); color: var(--ink-2); z-index: 3; white-space: nowrap; }
 @media (pointer: coarse) { .mp-cursor { display: none; } } /* no pointer to read out on touch */
+.mp-cursor.is-idle { visibility: hidden; } /* the readout is for a pointer over the canvas; the box stays so the labels do not move */
 .mp-cursor .k { font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); color: var(--ink-3); margin-right: 8px; }
 
 .mp-demo { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center;

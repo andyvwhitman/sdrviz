@@ -47,9 +47,11 @@
     }
     return snapshot ? statusFrom(snapshot, shell.statusFallback, { newestOnly: shell.newestStatusOnly }) : nothing;
   });
+  /** the key-up strip's end rule separates it from a message, so it shows only when there is one */
+  const said = $derived(status.segments.length > 0 || !!status.text || !!status.acked);
 </script>
 
-<footer class="hud-status" class:hud-status--sticky={sticky} class:has-strip={keyed}>
+<footer class="hud-status" class:hud-status--sticky={sticky} class:has-strip={keyed} class:has-msg={said}>
   <KeyupStrip bind:active={keyed} />
   <StatusLine {status} />
   <TitleBlock sim={snapshot?.sim ?? session.sim} osm={route.id === "map"} />
@@ -58,6 +60,7 @@
 
 <style>
   footer :global(.atg) { margin: 0 6px 0 0; }
+  footer:not(.has-msg) :global(.ks__rule) { display: none; }
   @media (max-width: 899px) {
     footer :global(.atg) { width: 44px; height: 44px; margin: 0; }
     footer :global(.title-block) { display: none; }

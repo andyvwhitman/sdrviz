@@ -82,8 +82,8 @@
   }
 </script>
 
-<div class="ai-toolbar as-bar">
-  {#if !off}
+{#if !off}
+  <div class="ai-toolbar as-bar">
     <button
       bind:this={picker}
       class="as-picker"
@@ -97,8 +97,8 @@
     </button>
     <Button sm disabled={ai.streaming} onclick={newConversation}>NEW</Button>
     {#if ai.menuOpen}<ConversationMenu onclose={() => (ai.menuOpen = false)} />{/if}
-  {/if}
-</div>
+  </div>
+{/if}
 
 <div class="as-wrap">
   <div class="ai-body" role="tabpanel" aria-labelledby="ai-tab-ask" id="ai-tabpanel-ask" bind:this={body} {onscroll}>

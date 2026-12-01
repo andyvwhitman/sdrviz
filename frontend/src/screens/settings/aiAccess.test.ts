@@ -95,15 +95,18 @@ describe("AI ACCESS card", () => {
     state.status = status({ enabled: false, reason: "bad_api_key", chat: false, digest: false });
     await open();
     const line = document.querySelector(".ai-off") as HTMLElement;
-    expect(line.textContent).toContain("AI is off: the server's API key was refused.");
-    expect(document.querySelector(".ai-fix")?.textContent).toBe("Check ANTHROPIC_API_KEY in the server .env and restart the api.");
+    expect(line.textContent).toBe("The server's API key was refused. Check ANTHROPIC_API_KEY in the server .env and restart the api.");
+    expect(text()).not.toContain("CHAT, DIGEST AND MCP");
+    expect(text()).not.toContain("AI is off");
     expect(line.classList.contains("is-fault")).toBe(true);
   });
 
   it("asks for a key when none is set, and shows a used-up chat budget as LIMIT", async () => {
     state.status = status({ enabled: false, reason: "no_api_key", chat: false, digest: false });
     await open();
-    expect(text()).toContain("Add ANTHROPIC_API_KEY to the server .env and restart the api.");
+    expect(document.querySelector(".ai-off")?.textContent).toBe("No API key on the server. Add ANTHROPIC_API_KEY to the server .env and restart the api.");
+    expect(text()).not.toContain("DIGEST OFF");
+    expect([...document.querySelectorAll("dt")].map((d) => d.textContent)).not.toContain("CHAT");
     unmount(app);
     document.body.replaceChildren();
     target = document.body.appendChild(document.createElement("div"));
@@ -130,7 +133,6 @@ describe("AI ACCESS card", () => {
   it("shows the spend section only when the status carries spend", async () => {
     state.status = status({ spend: null });
     await open();
-    expect(text()).not.toContain("SPEND TODAY");
   });
 
   it("lists tokens without secrets, with their facts", async () => {

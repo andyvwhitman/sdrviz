@@ -66,12 +66,12 @@
   {#if failure}<p class="st-card__error" role="alert">{failure}</p>{/if}
 
   <div class="st-form__grid">
-    <div class="st-form__wide"><Field label="NAME" bind:value={draft.name} text autofocus error={errors.name} hint="Where it sits, e.g. Union Station roof" /></div>
-    <Field label="LATITUDE" bind:value={draft.lat} error={errors.lat} hint="38.897" />
-    <Field label="LONGITUDE" bind:value={draft.lon} error={errors.lon} hint="-77.006" />
+    <div class="st-form__wide"><Field label="NAME" bind:value={draft.name} text autofocus error={errors.name} placeholder="Union Station roof" /></div>
+    <Field label="LATITUDE" bind:value={draft.lat} error={errors.lat} placeholder="38.897" />
+    <Field label="LONGITUDE" bind:value={draft.lon} error={errors.lon} placeholder="-77.006" />
     <SelectField
-      label="OR COPY FROM FEED"
-      options={[{ value: MANUAL, text: "TYPE IT" }, ...feeds.map((f) => ({ value: f.id, text: f.name.toUpperCase() }))]}
+      label="COPY LOCATION FROM"
+      options={[{ value: MANUAL, text: "—" }, ...feeds.map((f) => ({ value: f.id, text: f.name.toUpperCase() }))]}
       bind:value={() => feedId, pickFeed}
     />
     <SelectField label="CHANNEL PRESET" options={PRESETS} bind:value={draft.preset} />

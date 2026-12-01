@@ -1,10 +1,10 @@
 /**
- * What a screen tells the shell: the title-block scope ("NODE  SDR-01") and the status
- * line's nominal readout. The shell resets both on every route change.
+ * What a screen tells the shell: the status line's nominal readout. The shell resets
+ * it on every route change.
  */
 
 class ShellStore {
-  /** [key, value] shown in the title block, or null */
+  /** @deprecated nothing renders it any more; delete with the last screen that still assigns it */
   scope = $state<[string, string] | null>(null);
   /** status line text when no event is open (Stats and History show the RECORDING readout) */
   statusFallback = $state<string | undefined>(undefined);

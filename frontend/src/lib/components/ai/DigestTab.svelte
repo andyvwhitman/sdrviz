@@ -19,6 +19,7 @@
   const slot = $derived(ai.digests[ai.window]);
   const digest = $derived(slot.digest);
   const off = $derived(ai.digestOffSentence);
+  const offTitle = $derived(ai.status?.reason === "budget_exhausted" || ai.status?.digest_reason === "budget_exhausted" ? "LIMIT REACHED" : "AI OFF");
   const age = $derived(ai.ageSeconds(ai.window));
   const stale = $derived(!!digest && !digest.fresh);
   const windowWord = $derived(ai.window === 1 ? "hour" : "3 hours");
@@ -66,34 +67,38 @@
   }
 </script>
 
-<div class="ai-toolbar dg-bar" class:is-sweeping={slot.generating}>
-  <div class="dg-win" role="radiogroup" aria-label="Digest window" tabindex="-1" onkeydown={windowKeys}>
-    {#each WINDOWS as w (w)}
-      <button
-        id="ai-window-{w}"
-        class="chip dg-chip"
-        data-chip="filter"
-        type="button"
-        role="radio"
-        aria-checked={ai.window === w}
-        tabindex={ai.window === w ? 0 : -1}
-        onclick={() => ai.selectWindow(w)}>{w}H</button
-      >
-    {/each}
+{#if digest || !off}
+  <div class="ai-toolbar dg-bar" class:is-sweeping={slot.generating}>
+    <div class="dg-win" role="radiogroup" aria-label="Digest window" tabindex="-1" onkeydown={windowKeys}>
+      {#each WINDOWS as w (w)}
+        <button
+          id="ai-window-{w}"
+          class="chip dg-chip"
+          data-chip="filter"
+          type="button"
+          role="radio"
+          aria-checked={ai.window === w}
+          tabindex={ai.window === w ? 0 : -1}
+          onclick={() => ai.selectWindow(w)}>{w}H</button
+        >
+      {/each}
+    </div>
+    {#if digest}<span class="dg-span">{span(digest.since, digest.until)}</span>{/if}
+    <span
+      class="dg-age"
+      class:is-stale={stale && !slot.generating}
+      title={digest ? `GENERATED ${clockHMS(digest.generated_at)} · ${digest.model}` : undefined}
+    >
+      {#if slot.generating}GENERATING <Ticker />
+      {:else if slot.upToDate}<b class="dg-ok">UP TO DATE</b>
+      {:else if age !== null}{agoText(age)}{#if stale}<span class="dg-stale">STALE</span>{/if}
+      {/if}
+    </span>
+    {#if !off}
+      <Button sm disabled={slot.generating || (!slot.checked && !digest)} onclick={() => void ai.refreshDigest()}>REFRESH</Button>
+    {/if}
   </div>
-  <span class="dg-span">{digest ? span(digest.since, digest.until) : "—"}</span>
-  <span
-    class="dg-age"
-    class:is-stale={stale && !slot.generating}
-    title={digest ? `GENERATED ${clockHMS(digest.generated_at)} · ${digest.model}` : undefined}
-  >
-    {#if slot.generating}GENERATING <Ticker />
-    {:else if slot.upToDate}<b class="dg-ok">UP TO DATE</b>
-    {:else if age !== null}{agoText(age)}{#if stale}<span class="dg-stale">STALE</span>{/if}
-    {:else}&mdash;{/if}
-  </span>
-  <Button sm disabled={slot.generating || !!off || (!slot.checked && !digest)} onclick={() => void ai.refreshDigest()}>REFRESH</Button>
-</div>
+{/if}
 
 <div class="ai-body" role="tabpanel" aria-labelledby="ai-tab-digest" id="ai-tabpanel-digest">
   {#if !digest}
@@ -102,7 +107,7 @@
     {:else if slot.failed}
       <Block fault title="DIGEST UNAVAILABLE" sentence="The AI service did not answer. Try REFRESH in a minute." />
     {:else if off}
-      <Block title="NO DIGEST YET" sentence={off} />
+      <Block title={offTitle} sentence={ai.digestOffShort} />
     {:else}
       <Block title="GENERATING DIGEST" sentence="Reading the last {windowWord} of transcripts. This can take up to a minute." />
     {/if}

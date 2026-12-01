@@ -20,23 +20,26 @@ export interface Off {
   fix: string;
 }
 
-/** The sentence under the grid when AI is off altogether, with what to do about it. */
+/** The line under STATUS when AI is off altogether, with what to do about it. The STATUS cell already says OFF. */
 export function offOf(status: AiStatus): Off | null {
   if (status.enabled) return null;
   const reset = clockOf(status.spend?.resets_at);
   switch (status.reason) {
     case "bad_api_key":
-      return { text: "AI is off: the server's API key was refused.", fault: true, fix: "Check ANTHROPIC_API_KEY in the server .env and restart the api." };
+      return { text: "The server's API key was refused.", fault: true, fix: "Check ANTHROPIC_API_KEY in the server .env and restart the api." };
     case "no_api_key":
-      return { text: "AI is off: no API key on the server.", fault: false, fix: "Add ANTHROPIC_API_KEY to the server .env and restart the api." };
+      return { text: "No API key on the server.", fault: false, fix: "Add ANTHROPIC_API_KEY to the server .env and restart the api." };
     case "budget_zero":
-      return { text: "AI is off: its daily budget is set to $0.", fault: false, fix: "" };
+      return { text: "The daily AI budget is set to $0.", fault: false, fix: "" };
     case "budget_exhausted":
       return { text: `Today's AI budget is used up, back at ${reset}.`, fault: false, fix: "" };
     default:
-      return { text: "AI is off on this server.", fault: false, fix: "" };
+      return { text: "", fault: false, fix: "" };
   }
 }
+
+/** True when nothing is spent and nothing is capped in: a meter with nothing to say. */
+export const spendIdle = (spend: AiSpend): boolean => spend.chat_usd === 0 && spend.digest_usd === 0;
 
 export const usd = (value: number): string => `$${value.toFixed(2)}`;
 

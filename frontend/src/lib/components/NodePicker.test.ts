@@ -40,7 +40,7 @@ function setup(over: Record<string, unknown> = {}) {
 describe("the node picker", () => {
   it("is a menu button that starts closed and names the listened feed", () => {
     const { trigger, items } = setup();
-    expect(trigger.textContent).toContain("FEED · SDR-01");
+    expect(trigger.textContent).toContain("NODE · SDR-01");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(items()).toHaveLength(0);
   });

@@ -48,10 +48,9 @@
 <div class="sy-login">
   <section class="sy-login__panel br" aria-label="Sign in">
     <div class="t-mark">SDRVIZ</div>
-    <div class="sy-login__sub">WAYSIDE LISTENING TABLE · NEC DC–BAL</div>
     <form class="sy-login__form" onsubmit={submit}>
       <label class="field" class:is-error={!!error}>
-        <span class="field__label">WLT-1 · AUTHORIZATION</span>
+        <span class="field__label">PASSWORD</span>
         <span class="sy-login__input">
           <!-- svelte-ignore a11y_autofocus -->
           <input class="field__input" type="password" autocomplete="current-password" autofocus data-focus={error ? undefined : "auto"} bind:value={password} oninput={() => waitS <= 0 && (error = "")} />

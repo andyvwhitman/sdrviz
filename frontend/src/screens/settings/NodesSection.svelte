@@ -69,7 +69,6 @@
   <header class="st-ph">
     <span class="t-panel">NODES</span>
     <span class="mono">{shown.length}</span>
-    <span class="t-micro">REMOTE RECEIVERS</span>
     <span class="grow"></span>
     {#if revokedCount}<Toggle label="SHOW REVOKED · {revokedCount}" checked={showRevoked} onchange={(on) => (showRevoked = on)} />{/if}
     <Button sm onclick={() => (adding = true)}>+ ADD NODE</Button>
@@ -80,7 +79,7 @@
   {#if nodesStore.failed && !nodesStore.loaded}
     <EmptyState title="NODES UNAVAILABLE" detail="The backend did not answer GET /api/nodes." />
   {:else if nodesStore.loaded && !shown.length && !adding}
-    <EmptyState title="NO NODES" detail="No nodes. Add one to receive from outside the LAN." />
+    <EmptyState title="NO NODES" detail="Add one to receive from outside the LAN." />
   {:else}
     {#each shown as node (node.id)}<NodeCard {node} {now} busy={busy.has(node.id)} onrekey={() => rekey(node)} onrevoke={() => revoke(node)} onhealth={() => (inspected = node)} />{/each}
   {/if}

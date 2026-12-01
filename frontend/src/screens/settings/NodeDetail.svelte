@@ -89,7 +89,7 @@
 <Modal title="NODE HEALTH · {node.name}" {onclose} wide>
   <div class="nh-top">
     <NodeStatusChip status={node.status} />
-    <span class="t-micro">NODE {node.number} · AGENT {node.agent_version ?? fmt.BLANK}</span>
+    <span class="t-micro">AGENT {node.agent_version ?? fmt.BLANK}</span>
     <span class="grow"></span>
     <Button sm onclick={onclose}>CLOSE</Button>
   </div>
@@ -109,7 +109,7 @@
 
   <dl class="st-card__meta nh-facts">
     <div><dt>CPU</dt><dd class="mono">{num(health?.cpu_pct, " %")}</dd></div>
-    <div><dt>TEMPERATURE</dt><dd class="mono">{num(health?.temp_c, " C")}</dd></div>
+    <div><dt>TEMPERATURE</dt><dd class="mono">{num(health?.temp_c, " °C")}</dd></div>
     <div><dt>RTL_TCP</dt><dd class="mono">{health ? health.rtl_tcp.toUpperCase() : fmt.BLANK}</dd></div>
     <div><dt>DROPPED BLOCKS</dt><dd class="mono">{num(health?.dropped_blocks)}</dd></div>
     <div><dt>RECONNECTS · 1 H</dt><dd class="mono">{detail ? reconnectsLastHour(detail.events, now) : fmt.BLANK}</dd></div>

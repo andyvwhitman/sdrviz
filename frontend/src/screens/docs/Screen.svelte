@@ -9,7 +9,6 @@
   import Glyph from "$lib/components/Glyph.svelte";
   import { copyText } from "$lib/clipboard";
   import { router } from "$lib/router.svelte";
-  import { shell } from "$lib/stores/shell.svelte";
   import { renderDiagrams } from "./diagrams";
   import { docsSlug, pagesFrom, renderDoc } from "./docs";
   import Rail from "./Rail.svelte";
@@ -33,10 +32,6 @@
   let article = $state<HTMLElement>();
   let active = $state<string | null>(null);
   let sheetOpen = $state(false);
-
-  $effect(() => {
-    shell.statusFallback = `API DOCS · ${(page?.title ?? "NO SUCH PAGE").toUpperCase()}`;
-  });
 
   function scrollToHash(): void {
     const id = decodeURIComponent(router.hash.slice(1));

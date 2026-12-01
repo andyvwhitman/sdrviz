@@ -25,7 +25,7 @@
    the chips take the rest of the row, and the grid gap keeps the two apart */
 :root { --nav-x: 232px; }
 .hud-header--narrow { grid-template-columns: auto auto minmax(0, 1fr); }
-.hud-header--narrow .hud-screen-name { display: none; } /* the selected tab already says it */
+@media (min-width: 900px) { .hud-screen-name { display: none; } } /* the selected tab names the screen; the phone bar keeps it */
 .hud-nav { display: flex; gap: 4px; align-items: flex-end; height: var(--header-h); }
 .hud-nav .tab { height: 26px; margin-bottom: 0; padding: 0 16px 0 12px; --chamfer: 6px; font-size: 12px; letter-spacing: 0.12em; }
 .hud-header .chip { height: 24px; padding: 0 8px; font-size: 12px; --arm: 3px; }

@@ -190,7 +190,6 @@ class NodeRegistry:
                 id=node_feed_id(node.number),
                 name=node.name,
                 short=node.name.split()[0],
-                site="remote node",
                 lat=node.lat,
                 lon=node.lon,
                 coverage_radius_km=20,

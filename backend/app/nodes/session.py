@@ -151,6 +151,7 @@ class NodeSession:
             for future in self.pending.values():
                 future.cancel()
             await self.connections.detach(self)
+            registry.mark_seen(node.id)  # last seen = when it left
 
     async def send(self, message: wire.Message) -> None:
         async with self._send_lock:

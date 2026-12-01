@@ -428,7 +428,7 @@ class NodeRegistry:
             status="ONLINE" if online else node.status,
             link_quality=live.link_quality if online else None,
             lag_ms=live.lag_ms if online else None,
-            last_seen=iso(node.last_seen),
+            last_seen=iso(utcnow() if online else node.last_seen),  # an online node is seen now
             agent_version=node.agent_version,
             health=live.health,
             key_expires_at=iso(credential.enrollment_expires_at) if outstanding else None,

@@ -7,6 +7,7 @@ import json
 import sys
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -639,3 +640,19 @@ def test_tiles_follow_the_node_state_not_the_replay(client):
         assert all(c["coverage"]["state"] == "stale" and c["status_readout"].startswith("AGE ") for c in only_node)
     finally:
         node.close()
+
+
+def test_last_seen_is_now_while_online_and_when_it_left_after(client):
+    created = create_node(client)
+    node_id = created["node"]["id"]
+    node = HandNode(client, created["key"])
+    node.welcome()
+    node.send(wire.EnrolledAck())
+    wait_for(lambda: node_status(client, node_id) == "ONLINE")
+    time.sleep(1.1)
+    seen = client.get(f"/api/nodes/{node_id}").json()["last_seen"]
+    assert abs(time.time() - datetime.fromisoformat(seen).timestamp()) < 1.0  # not the connect time
+    node.close()
+    wait_for(lambda: node_status(client, node_id) == "OFFLINE")
+    left = client.get(f"/api/nodes/{node_id}").json()["last_seen"]
+    assert abs(time.time() - datetime.fromisoformat(left).timestamp()) < 2.0

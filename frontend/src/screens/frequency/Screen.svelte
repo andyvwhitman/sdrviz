@@ -9,7 +9,6 @@
   import { api, ApiError } from "$lib/api/client";
   import { followLink, router } from "$lib/router.svelte";
   import { live } from "$lib/stores/live.svelte";
-  import { shell } from "$lib/stores/shell.svelte";
   import { simClock } from "$lib/stores/simClock.svelte";
   import { ui } from "$lib/stores/ui.svelte";
   import { viewport } from "$lib/stores/viewport.svelte";
@@ -288,7 +287,6 @@
       stopClock();
       player.onended = null;
       player.stop();
-      shell.statusFallback = undefined;
     };
   });
 
@@ -321,11 +319,9 @@
     const endMs = Date.parse(newest.started_at) + newest.duration_s * 1000;
     return { ageS: Math.max(0, (nowMs - endMs) / 1000), clock: clockOf(endMs, tz) };
   });
-  const lastHeardMs = $derived(store?.rows[0] ? Date.parse(store.rows[0].started_at) : null);
   $effect(() => {
     if (!info) return;
     document.title = `${info.label} · CH${String(info.aar_channel ?? "").padStart(2, "0")} · SDRVIZ`;
-    shell.statusFallback = `FREQUENCY · ${info.aar_channel != null ? fmt.ch(info.aar_channel) : info.id}${countToday != null ? ` · ${countToday} TX TODAY` : ""}`;
   });
 </script>
 
@@ -350,7 +346,6 @@
         {nowMs}
         {keyedElapsed}
         {jumped}
-        {lastHeardMs}
         canBack={(viewDate ?? todayKey) > earliest}
         canForward={!isToday}
         onstep={step}
@@ -373,6 +368,7 @@
             {todayKey}
             mhz={fmt.freq(info.freq_mhz)}
             enabled={!!channel || !!info.assignments?.some((a) => a.enabled)}
+            showNode={(info.assignments?.length ?? 0) > 1}
             {selectedId}
             bucket={jumped}
             {onAir}
@@ -387,7 +383,7 @@
         {#if info.notes || info.sources?.length}
           <section class="fq__about">
             <h2>ABOUT</h2>
-            <p class="fq__meta">{[info.railroad, info.use, info.confidence ? `CONF ${info.confidence}` : ""].filter(Boolean).join(" · ")}</p>
+            {#if info.confidence}<p class="fq__meta">CONFIDENCE {info.confidence}</p>{/if}
             {#if info.notes}<p class="fq__notes">{info.notes}</p>{/if}
             {#each info.sources ?? [] as source (source)}
               <a class="fq__src" href={source} target="_blank" rel="noreferrer noopener">{host(source)} <Glyph name="arrow-up-right" /></a>

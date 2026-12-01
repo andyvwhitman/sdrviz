@@ -41,7 +41,7 @@
 .fr-empty { position: absolute; inset: 72px 0 0; display: grid; place-items: center; align-content: start; pointer-events: none; }
 .fr-empty > :global(*) { pointer-events: auto; }
 .fr-table {
-  --fr-cols: 24px 88px 56px minmax(160px, 0.5fr) 140px 120px minmax(0, 1.5fr) 64px 32px;
+  --fr-cols: 24px 88px 56px minmax(160px, 0.5fr) 168px 152px minmax(0, 1.5fr) 64px 32px;
   flex: 1; min-height: 0; min-width: 704px; display: flex; flex-direction: column;
 }
 .fr-row { display: grid; grid-template-columns: var(--fr-cols); column-gap: 8px; align-items: center; border-bottom: 1px solid var(--grid); padding: 0 4px; }

@@ -24,7 +24,6 @@
   import { live } from "$lib/stores/live.svelte";
   import { listen } from "$lib/stores/listen.svelte";
   import { prefs } from "$lib/stores/prefs.svelte";
-  import { shell } from "$lib/stores/shell.svelte";
   import { simClock } from "$lib/stores/simClock.svelte";
   import FrequencyLayer from "$lib/components/frequency-editor/FrequencyLayer.svelte";
   import FrequencyWindow from "$lib/components/frequency-editor/FrequencyWindow.svelte";
@@ -98,10 +97,6 @@
   const displayedKind = $derived<ChipKind>(displayedFault ? "fault" : displayed?.state === "stale" ? "degraded" : "active");
   const channelNumbers = $derived(tiles.map((c) => Number(c.aar.replace(/\D/g, ""))));
 
-  $effect(() => {
-    shell.scope = displayed ? ["NODE", displayed.short] : ["NODE", fmt.BLANK];
-  });
-
   /* ---- hero */
   const hero = $derived(
     snapshot ? heroFor({ channels: snapshot.channels, active: snapshot.active_transmissions, channelIds, now }) : ({ mode: "none" } as const),
@@ -158,11 +153,6 @@
     const locked = viewport.handset && (!!selectedId || spectrumOpen);
     document.documentElement.classList.toggle("lo-locked", locked);
     return () => document.documentElement.classList.remove("lo-locked");
-  });
-  // the handset status line reads the node
-  $effect(() => {
-    if (!viewport.handset) return;
-    shell.statusFallback = displayed ? `NODE ${nodeShort} · ${tiles.length} CH` : undefined;
   });
   function clearSelection(): void {
     liveOpsPrefs.selected = null;
@@ -412,7 +402,7 @@
         <div class="hs__hero">
           {#if hero.mode === "keyed"}
             <button class="hs__keyed" type="button" onclick={() => selectChannel(hero.id)}>
-              <PositionGlyph state="tx" /><span class="hs__aar">{hero.aar4}</span><span class="hs__name">{hero.label}</span><span class="hs__timer">{fmt.dur(hero.elapsedS)}</span>
+              <PositionGlyph state="tx" /><span class="hs__aar">{hero.aar4}</span><span class="hs__name">{hero.label}</span><span class="hs__timer">{fmt.timer(hero.elapsedS)}</span>
             </button>
             {#if hero.others.length}<span class="hs__more">+{hero.others.length}</span>{/if}
           {:else if hero.mode === "idle"}

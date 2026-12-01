@@ -36,10 +36,10 @@
     <span class="grow"></span>
     <Toggle label="ENABLED" checked={source.enabled} onchange={onenable} />
   </header>
-  <div class="fb-insp__kind">{source.agency}</div>
+  {#if source.agency !== source.name}<div class="fb-insp__kind">{source.agency}</div>{/if}
 
   <div class="src-card__state">
-    <Chip text={status.state.toUpperCase()} kind={STATE_CHIP[status.state]} />
+    {#if status.state !== "ok"}<Chip text={status.state.toUpperCase()} kind={STATE_CHIP[status.state]} />{/if}
     {#each sourceCounts(source) as [label, value]}
       <span class="src-count"><span class="k">{label}</span> <span class="mono">{value}</span></span>
     {/each}

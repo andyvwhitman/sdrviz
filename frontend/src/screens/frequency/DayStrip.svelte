@@ -25,8 +25,6 @@
     keyedElapsed: number | null;
     /** the span the log was jumped to (UTC ms): its buckets are marked, with a tick under the ruler */
     jumped: { from: number; to: number } | null;
-    /** when the newest recording started, for "LAST 2D 3H AGO" on an empty day */
-    lastHeardMs: number | null;
     canBack: boolean;
     canForward: boolean;
     onstep: (direction: -1 | 1) => void;
@@ -40,7 +38,7 @@
     /** pane: the column is phone-narrow (under 480 px): the phone's 56 px plot, no gutter, short readout */
     narrow?: boolean;
   }
-  let { day, failed, tz, heading, isToday, nowMs, keyedElapsed, jumped, lastHeardMs, canBack, canForward, onstep, onjump, range, dayLabel = "TODAY", onrange, pane = false, narrow = false }: Props = $props();
+  let { day, failed, tz, heading, isToday, nowMs, keyedElapsed, jumped, canBack, canForward, onstep, onjump, range, dayLabel = "TODAY", onrange, pane = false, narrow = false }: Props = $props();
 
   /** the compact form: the phone's, or a pane narrower than 480 px */
   const phone = $derived(pane ? narrow : viewport.phone);
@@ -99,8 +97,7 @@
     }
     if (!everRecorded) return "NOT RECORDED";
     if (totals.count === 0) {
-      const ago = isToday && lastHeardMs !== null ? ` · LAST ${fmt.age((nowMs - lastHeardMs) / 1000)} AGO` : "";
-      return `NO TRANSMISSIONS${isToday ? " TODAY" : ""}${ago}`;
+      return `NO TRANSMISSIONS${isToday ? " TODAY" : ""}`;
     }
     return phone
       ? `${totals.count} TX · ${fmt.total(totals.airtimeS)} AIR · BUSIEST ${clockOf(buckets[top].start, tz).slice(0, 5)}`
@@ -143,7 +140,7 @@
       <button type="button" aria-label="Previous day" disabled={!canBack} onclick={() => onstep(-1)}><Glyph name="chevron-left" size={14} /></button>
       <button type="button" aria-label="Next day" disabled={!canForward} onclick={() => onstep(1)}><Glyph name="chevron-right" size={14} /></button>
     </span>
-    {#if phone && day}<span class="ds__fs">FS {scale}M</span>{/if}
+    {#if phone && day}<span class="ds__fs">{scale} MIN</span>{/if}
     <span class="ds__totals" aria-live="off">{reading}</span>
   </div>
 
@@ -244,7 +241,7 @@
         <!-- the scale: printed like a scope's volts per division -->
         {#if !phone}
           <line class="ds__fsl" x1={used + 4} x2={used + 12} y1={TOP + 0.5} y2={TOP + 0.5} />
-          <text class="ds__fst" x={used + 18} y={TOP + 5}>FS {scale}M</text>
+          <text class="ds__fst" x={used + 18} y={TOP + 5}>{scale} MIN</text>
         {/if}
 
         {#if !everRecorded && day}

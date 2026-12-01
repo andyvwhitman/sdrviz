@@ -33,10 +33,12 @@
     <span class="grow"></span>
     {#if admin}<Toggle label="ENABLED" checked={source.enabled} onchange={onenable} />{/if}
   </header>
-  <div class="src-card__sub"><span class="src-card__agency">{source.agency}</span><span class="src-card__kind">{sourceKindText(source)}</span></div>
+  <div class="src-card__sub">
+    {#if source.agency !== source.name}<span class="src-card__agency">{source.agency}</span>{/if}<span class="src-card__kind">{sourceKindText(source)}</span>
+  </div>
 
   <div class="src-card__state">
-    <Chip text={status.state.toUpperCase()} kind={STATE_CHIP[status.state]} />
+    {#if status.state !== "ok"}<Chip text={status.state.toUpperCase()} kind={STATE_CHIP[status.state]} />{/if}
     {#each sourceCounts(source) as [label, value]}
       <span class="src-count"><span class="k">{label}</span> <span class="mono">{value}</span></span>
     {/each}

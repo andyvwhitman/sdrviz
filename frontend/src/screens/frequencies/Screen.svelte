@@ -16,7 +16,6 @@
   import { frequencies } from "$lib/stores/frequencies.svelte";
   import { live } from "$lib/stores/live.svelte";
   import { session } from "$lib/stores/session.svelte";
-  import { shell } from "$lib/stores/shell.svelte";
   import { viewport } from "$lib/stores/viewport.svelte";
   import type { Frequency } from "$lib/types/frequencies";
   import FilterBar from "./FilterBar.svelte";
@@ -36,7 +35,6 @@
     sharedIds,
     sorted,
     stateCounts as stateCountsOf,
-    statusLine,
     viewFromQuery,
     viewToQuery,
     type Filters,
@@ -107,16 +105,8 @@
     if (editParam && !admin) openEditor(null);
   });
 
-  // ---- shell
-  $effect(() => {
-    shell.statusFallback = counts ? statusLine(counts, columns.length) : undefined;
-  });
-
   onMount(() => {
     void frequencies.load();
-    return () => {
-      shell.statusFallback = undefined;
-    };
   });
 
   // ---- the phone's sort select
@@ -144,7 +134,7 @@
   <div class="frp" data-route-screen="frequencies">
     <div class="frp__top">
       <div class="frp__hero">
-        <span class="frp__enabled">ENABLED <b>{counts && columns.length ? `${counts.enabled}/${counts.total}` : "— — —"}</b> · REC + ASR</span>
+        <span class="frp__enabled">ENABLED <b>{counts && columns.length ? `${counts.enabled}/${counts.total}` : "— — —"}</b></span>
         {#if admin}<Button sm onclick={() => openEditor("new")}>+ ADD</Button>{/if}
       </div>
       <div class="frp__find">

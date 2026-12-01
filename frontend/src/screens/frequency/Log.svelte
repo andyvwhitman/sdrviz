@@ -19,6 +19,8 @@
     mhz: string;
     /** the frequency is enabled on some node, so it is recorded */
     enabled: boolean;
+    /** the frequency is assigned to more than one node, so each row says which node heard it */
+    showNode?: boolean;
     selectedId: number | null;
     /** a bucket the log was jumped to: its label and the instants it covers */
     bucket: { label: string; from: number; to: number } | null;
@@ -31,7 +33,7 @@
     pane?: boolean;
     scroller?: HTMLElement | null;
   }
-  let { store, tz, todayKey, mhz, enabled, selectedId, bucket, onAir, onplay, attop = $bindable(true), pane = false, scroller = null }: Props = $props();
+  let { store, tz, todayKey, mhz, enabled, showNode = false, selectedId, bucket, onAir, onplay, attop = $bindable(true), pane = false, scroller = null }: Props = $props();
 
   let expanded = $state<number | null>(null);
   let focusId = $state<number | null>(null);
@@ -100,7 +102,7 @@
       <li class="lg__air">
         <span class="lg__air-g"><PositionGlyph state="tx" /></span>
         <span class="lg__air-t">{clockOf(onAir.startedAt, tz)}</span>
-        <span class="lg__air-d">{fmt.dur(onAir.elapsed)}</span>
+        <span class="lg__air-d">{fmt.timer(onAir.elapsed)}</span>
         <span class="lg__air-k">ON AIR</span>
       </li>
     {/if}
@@ -113,7 +115,7 @@
         <LogRow
           rec={item.rec}
           {tz}
-          feed={feedOf(item.rec)}
+          feed={showNode ? feedOf(item.rec) : null}
           selected={selectedId === item.rec.id}
           inBucket={inBucket(item.rec)}
           tabbable={tabId === item.rec.id}

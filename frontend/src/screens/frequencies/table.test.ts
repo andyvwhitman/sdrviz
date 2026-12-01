@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Frequency, NodeColumn } from "$lib/types/frequencies";
-import { DEFAULT_SORT, NO_FILTERS, countsOf, filtered, glyphOf, isFiltered, nextSort, sharedIds, sorted, stateCounts, statusLine, viewFromQuery, viewToQuery } from "./table";
+import { DEFAULT_SORT, NO_FILTERS, countsOf, filtered, isFiltered, nextSort, sharedIds, sorted, stateCounts, viewFromQuery, viewToQuery } from "./table";
 
 const f = (id: string, label: string, mhz: number, assignments: [string, boolean][] = [], railroad = "Amtrak"): Frequency => ({
   id,
@@ -89,22 +89,6 @@ describe("numbers", () => {
   it("counts enabled overall and per node", () => {
     expect(countsOf(rows, columns)).toEqual({ enabled: 2, total: 4, perNode: { a: 2, b: 1 } });
     expect(countsOf(rows, columns, "b").enabled).toBe(1);
-  });
-
-  it("picks the glyph: keyed, idle, stale, offline", () => {
-    expect(glyphOf(rows[2], columns, true)).toBe("tx");
-    expect(glyphOf(rows[2], columns, false)).toBe("idle");
-    expect(glyphOf(f("x", "X", 160.2, [["b", true]]), columns, false)).toBe("stale");
-    expect(glyphOf(f("y", "Y", 160.3, [["gone", true]]), columns, false)).toBe("offline");
-  });
-
-  it("shows no glyph for a disabled or unassigned row", () => {
-    expect(glyphOf(rows[1], columns, false)).toBeNull();
-    expect(glyphOf(rows[3], columns, false)).toBeNull();
-  });
-
-  it("writes the status line", () => {
-    expect(statusLine({ enabled: 8, total: 31, perNode: {} }, 1)).toBe("FREQUENCIES 31 · 8 ENABLED ON 1 NODE · ENABLED = RECORDED + TRANSCRIBED");
   });
 
   it("finds frequencies that share an MHz", () => {

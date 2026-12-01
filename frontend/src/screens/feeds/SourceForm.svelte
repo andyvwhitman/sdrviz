@@ -46,9 +46,9 @@
   }
 </script>
 
-<section class="src-card src-form br" aria-label={isNew ? "New source" : "Edit source"}>
+<section class="src-card src-form br" aria-label={isNew ? "New feed" : "Edit source"}>
   <header class="src-card__head">
-    <span class="t-panel">{isNew ? "NEW SOURCE" : `EDIT · ${source?.name}`}</span>
+    <span class="t-panel">{isNew ? "NEW FEED" : `EDIT · ${source?.name}`}</span>
     <span class="grow"></span>
     <Button sm onclick={oncancel}>CANCEL</Button>
     <Button sm primary disabled={busy} onclick={save}>{busy ? "SAVING…" : "SAVE"}</Button>
@@ -57,11 +57,11 @@
 
   <div class="src-form__grid">
     <SelectField label="KIND" options={KINDS} bind:value={() => draft.kind, (kind) => pickKind(kind as SourceKind)} />
-    <Field label="ID" bind:value={draft.id} text readonly={!isNew} error={errors.id} hint={isNew ? "Permanent. e.g. septa" : undefined} />
+    <Field label="ID" bind:value={draft.id} text readonly={!isNew} error={errors.id} hint={isNew ? "Permanent." : undefined} placeholder="septa" />
     <div class="src-form__flags"><Toggle label="ENABLED" bind:checked={draft.enabled} /></div>
-    <Field label="NAME" bind:value={draft.name} text error={errors.name} hint="MARC Train" />
-    <Field label="AGENCY" bind:value={draft.agency} text error={errors.agency} hint="Display operator name" />
-    <Field label="ROUTE TYPES" bind:value={draft.route_types} error={errors.route_types} hint="GTFS route_type filter, e.g. 2. Empty: all" />
+    <Field label="NAME" bind:value={draft.name} text error={errors.name} placeholder="MARC Train" />
+    <Field label="AGENCY" bind:value={draft.agency} text error={errors.agency} placeholder="MARC" />
+    <Field label="ROUTE TYPES" bind:value={draft.route_types} error={errors.route_types} hint="GTFS route_type. Empty: all." placeholder="2" />
 
     <div class="src-form__wide">
       <Field label={draft.kind === "amtraker" ? "STATIC GTFS URL (OPTIONAL)" : "STATIC GTFS URL"} bind:value={draft.static_url} text error={errors.static_url} />

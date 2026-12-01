@@ -68,7 +68,7 @@
         {#each columns as column (column.feedId)}<option value={column.feedId}>{column.short} {counts.perNode[column.feedId] ?? 0}</option>{/each}
       </select>
     </label>
-  {:else if columns.length}
+  {:else if columns.length > 1}
     <div class="fr-group" role="group" aria-label="Node">
       <span class="fr-k">NODE</span>
       <Chip button text="ALL" kind={filters.node === null ? "active" : "nominal"} pressed={filters.node === null} onclick={() => onfilter({ node: null })} />
@@ -93,6 +93,8 @@
     <span class="fr-k" aria-hidden="true"><Glyph name="search" size={14} /></span>
     <input bind:this={searchInput} type="search" placeholder="SEARCH" aria-label="Search frequencies" value={query} oninput={(event) => typed(event.currentTarget.value)} onkeydown={searchKeys} />
   </label>
-  <span class="fr-shown">{shown} SHOWN</span>
-  {#if isFiltered(filters)}<button type="button" class="fr-clear" onclick={() => onfilter({ node: null, state: "all", railroad: null, search: "" })}>CLEAR</button>{/if}
+  {#if isFiltered(filters)}
+    <span class="fr-shown">{shown} SHOWN</span>
+    <button type="button" class="fr-clear" onclick={() => onfilter({ node: null, state: "all", railroad: null, search: "" })}>CLEAR</button>
+  {/if}
 </div>

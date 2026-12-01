@@ -4,6 +4,7 @@
   import Button from "$lib/components/Button.svelte";
   import Checkbox from "$lib/components/Checkbox.svelte";
   import Field from "$lib/components/Field.svelte";
+  import { session } from "$lib/stores/session.svelte";
   import Toggle from "$lib/components/Toggle.svelte";
   import { ApiError } from "$lib/api/client";
   import { catalogue } from "./catalogue.svelte";
@@ -70,8 +71,8 @@
   {#if failure}<p class="fb-form__fail" role="alert">{failure}</p>{/if}
 
   <div class="fb-form__grid">
-    <Field label="FEED ID" bind:value={draft.id} text readonly={!isNew} error={errors.id} hint={isNew ? "Permanent. e.g. feed-ann" : undefined} />
-    <Field label="NAME" bind:value={draft.name} text error={errors.name} hint="Callsign first: ALX-01 Alexandria" />
+    <Field label="FEED ID" bind:value={draft.id} text readonly={!isNew} error={errors.id} hint={isNew ? "Permanent." : undefined} placeholder="feed-ann" />
+    <Field label="NAME" bind:value={draft.name} text error={errors.name} hint="Callsign first." placeholder="ALX-01 Alexandria" />
     <Field label="SHORT" bind:value={draft.short} text hint="Derived from the name when empty" />
     <Field label="SITE" bind:value={draft.site} text />
     <Field label="LATITUDE" bind:value={draft.lat} unit="°" error={errors.lat} />
@@ -87,7 +88,7 @@
     <Field label="NOISE FLOOR" bind:value={draft.noise_floor_dbfs} unit="dBFS" error={errors.noise_floor_dbfs} disabled={!isNew} />
     <div class="fb-form__flags">
       <Toggle label="ENABLED" bind:checked={draft.enabled} />
-      <Checkbox label="SIMULATED" bind:checked={draft.sim} />
+      {#if session.sim}<Checkbox label="SIMULATED" bind:checked={draft.sim} />{/if}
     </div>
   </div>
 

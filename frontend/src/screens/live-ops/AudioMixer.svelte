@@ -64,7 +64,7 @@
     {#if keyed}<span class="au__meter"><LevelMeter w={96} db={level?.db ?? null} peak={level?.peak ?? null} {floor} tx muted={prefs.muted.has(channelId)} /></span>{/if}
     <LeverRow class="au__levers" state={{ m: prefs.muted.has(channelId), s: prefs.solo.has(channelId) }} ontoggle={press} />
   </div>
-  <p class="au__note">{#if note}{note}{:else}OUTPUT GAIN <span class="au__n">{gain}</span>{/if}</p>
+  <p class="au__note">{#if note}{note}{:else if gain !== shown}OUTPUT GAIN <span class="au__n">{gain}</span>{/if}</p>
 </div>
 
 <style>

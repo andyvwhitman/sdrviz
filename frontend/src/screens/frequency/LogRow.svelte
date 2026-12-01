@@ -12,8 +12,8 @@
   interface Props {
     rec: Recording;
     tz: string;
-    /** the label for the receiving feed and its tooltip */
-    feed: { label: string; title: string };
+    /** the label for the receiving feed and its tooltip; null when the frequency has one node */
+    feed: { label: string; title: string } | null;
     selected?: boolean;
     /** inside the bucket the log was jumped to */
     inBucket?: boolean;
@@ -52,6 +52,7 @@
   class:is-selected={selected}
   class:is-in={inBucket}
   class:is-open={expanded}
+  style:--lr-feed={feed ? undefined : "0px"}
   data-rec={rec.id}
   tabindex={tabbable ? 0 : -1}
   aria-label="{clockOf(rec.started_at, tz)}, {rec.duration_s.toFixed(1)} seconds"
@@ -82,7 +83,7 @@
 
   <span class="lr__time" class:is-ink={mine}>{clockOf(rec.started_at, tz)}</span>
   <span class="lr__len" class:is-ink={mine}>
-    {#if mine}{fmt.dur(player.position)} / {fmt.dur(player.duration)}{:else if broken}<span class="lr__tag">{player.supported ? "AUDIO UNAVAILABLE" : "NO OGG OPUS"}</span>{:else}{fmt.dur(rec.duration_s)}{/if}
+    {#if mine}{fmt.timer(player.position)} / {fmt.timer(player.duration)}{:else if broken}<span class="lr__tag">{player.supported ? "AUDIO UNAVAILABLE" : "NO OGG OPUS"}</span>{:else}{fmt.timer(rec.duration_s)}{/if}
     {#if mine && audio.muted}<span class="lr__tag lr__tag--2">MUTED</span>{/if}
   </span>
 
@@ -98,7 +99,7 @@
     {/if}
   </span>
 
-  <span class="lr__feed" title={feed.title}>{feed.label}</span>
+  {#if feed}<span class="lr__feed" title={feed.title}>{feed.label}</span>{/if}
 
   {#if mine}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -156,7 +157,7 @@
   /* the desktop page keeps its tall pinned block, which is measured (--fq-top); the pane and the phone page pin two lines */
   @media (min-width: 900px) {
     :global(.lg:not(.lg--pane)) .lr { scroll-margin-top: calc(var(--header-h) + var(--fq-top, 0px) + 52px); }
-    :global(.lg:not(.lg--pane)) .lr { grid-template-columns: 32px 96px 150px minmax(0, 1fr) 88px; grid-template-areas: "play time len text feed"; min-height: 40px; padding: 4px 0 6px; }
+    :global(.lg:not(.lg--pane)) .lr { grid-template-columns: 32px 96px 150px minmax(0, 1fr) var(--lr-feed, 88px); grid-template-areas: "play time len text feed"; min-height: 40px; padding: 4px 0 6px; }
     :global(.lg:not(.lg--pane)) .lr__play, :global(.lg:not(.lg--pane)) .lr__gone { width: 32px; height: 32px; }
     :global(.lg:not(.lg--pane)) .lr__time, :global(.lg:not(.lg--pane)) .lr__len { font-size: var(--fs-12); }
     :global(.lg:not(.lg--pane)) .lr__text { padding-top: 3px; }
@@ -165,7 +166,7 @@
   /* the pane: one line from 560 px of pane width, two below (container query, not the window) */
   :global(.lg--pane) .lr { scroll-margin-top: calc(var(--fq-line-h) + 48px); }
   @container pane (min-width: 560px) {
-    :global(.lg--pane) .lr { grid-template-columns: 32px 88px 130px minmax(0, 1fr) 72px; grid-template-areas: "play time len text feed"; min-height: 40px; padding: 4px 0 6px; }
+    :global(.lg--pane) .lr { grid-template-columns: 32px 88px 130px minmax(0, 1fr) var(--lr-feed, 72px); grid-template-areas: "play time len text feed"; min-height: 40px; padding: 4px 0 6px; }
     :global(.lg--pane) .lr__play, :global(.lg--pane) .lr__gone { width: 32px; height: 32px; }
     :global(.lg--pane) .lr__time, :global(.lg--pane) .lr__len { font-size: var(--fs-12); }
     :global(.lg--pane) .lr__text { padding-top: 3px; }

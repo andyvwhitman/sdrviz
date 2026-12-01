@@ -1,10 +1,9 @@
 <script lang="ts">
   /**
    * The day strip, size M (M26): 96 buckets at a 2 px pitch (1 px bar, 1 px gap), 192 x 24, ticks at 00/06/12/18/24,
-   * the full-scale step and the day's count beside it. No hover: the whole strip is a link to the frequency page, or,
+   * No hover: the whole strip is a link to the frequency page, or,
    * without an `href`, a plain element (the Live Ops pane's day-strip lid wraps it in its own toggle button).
    */
-  import * as fmt from "$lib/hud/fmt";
   import { followLink } from "$lib/router.svelte";
   import type { ActivityBucket } from "$lib/types/recordings";
   import { barHeight, endsOf, fullScale, kindOf, totalsOf } from "./dayStrip";
@@ -15,12 +14,10 @@
     nowMs: number;
     /** the channel is keyed: the current bucket is orange */
     keyed?: boolean;
-    /** seconds since the channel last spoke, for "LAST 4M" */
-    lastS?: number | null;
     href?: string;
     label: string;
   }
-  let { buckets, recordingSince, nowMs, keyed = false, lastS = null, href, label }: Props = $props();
+  let { buckets, recordingSince, nowMs, keyed = false, href, label }: Props = $props();
 
   const W = 192;
   const H = 24;
@@ -59,18 +56,12 @@
     {#each ticks as t (t)}<line class="ms__tick" x1={Math.min(t * pitch, W - 1) + 0.5} x2={Math.min(t * pitch, W - 1) + 0.5} y1={H} y2={H + 4} />{/each}
     {#if nowIndex >= 0}<line class="ms__now" x1={nowIndex * pitch + 0.5} x2={nowIndex * pitch + 0.5} y1="0" y2={H + 4} />{/if}
   </svg>
-  <span class="ms__text">
-    <span class="ms__fs">FS {scale}M</span>
-    <span>{totals.count} TX{lastS != null ? ` · LAST ${fmt.age(lastS)}` : ""}</span>
-  </span>
 </svelte:element>
 
 <style>
   .ms { display: flex; align-items: flex-end; gap: 12px; border: 0; color: var(--ink-2); }
   .ms:hover { color: var(--ink); }
   .ms svg { flex: none; }
-  .ms__text { display: grid; gap: 2px; font: 400 var(--fs-11)/1.1 var(--font-data); white-space: nowrap; }
-  .ms__fs { color: var(--ink-3); }
   .ms__bar { fill: var(--line); }
   .ms__tx { fill: var(--state-tx); }
   .ms__cur { fill: none; stroke: var(--line); }

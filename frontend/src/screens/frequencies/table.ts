@@ -1,6 +1,5 @@
 /** The Frequencies table's pure logic: slots, filters, sorting, counts, the row glyph, and the URL. */
 
-import type { GlyphState } from "$lib/hud/tile";
 import { enabledCount, overallSlot, slotOf } from "$lib/slots";
 import type { Frequency, NodeColumn, Slot } from "$lib/types/frequencies";
 
@@ -104,23 +103,6 @@ export interface Counts {
 export function countsOf(rows: Frequency[], columns: NodeColumn[], node: string | null = null): Counts {
   const perNode = Object.fromEntries(columns.map((c) => [c.feedId, rows.filter((f) => slotOf(f, c.feedId) === "on").length]));
   return { enabled: rows.filter((f) => viewedSlot(f, node) === "on").length, total: rows.length, perNode };
-}
-
-/**
- * The row glyph: tx while keyed; idle when enabled on a node that is ok; stale when only on stale nodes; offline when
- * enabled but every enabling node is down. A disabled or unassigned row has no glyph (its slots already say so).
- */
-export function glyphOf(f: Frequency, columns: NodeColumn[], keyed: boolean): GlyphState | null {
-  if (keyed) return "tx";
-  const states = f.assignments.filter((a) => a.enabled).map((a) => columns.find((c) => c.feedId === a.feed_id)?.state);
-  if (states.length === 0) return null;
-  if (states.includes("ok")) return "idle";
-  return states.includes("stale") ? "stale" : "offline";
-}
-
-/** The status line when the page is quiet. */
-export function statusLine(counts: Counts, nodes: number): string {
-  return `FREQUENCIES ${counts.total} · ${counts.enabled} ENABLED ON ${nodes} NODE${nodes === 1 ? "" : "S"} · ENABLED = RECORDED + TRANSCRIBED`;
 }
 
 /** Two rows on one MHz (a shared frequency): the ids of those rows. */

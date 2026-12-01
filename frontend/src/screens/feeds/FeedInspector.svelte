@@ -18,6 +18,7 @@
   import Gauge from "./Gauge.svelte";
   import LofarPlot from "./LofarPlot.svelte";
   import { channelNumber, driverName, feedLook, fix, isMeasured, pct, siteName } from "./look";
+  import { heardLabels } from "./rulerLabels";
   import SampleRateChart from "./SampleRateChart.svelte";
   import SpectrumPlot from "./SpectrumPlot.svelte";
   import { channelX, frameFloor, frameTrace, idleRipple, sampledRows, syntheticTrace, type Cells } from "./traces";
@@ -102,6 +103,8 @@
   const floor = $derived(feed.noise_floor_dbfs ?? (liveFrame ? frameFloor(liveFrame) : null));
   const snr = $derived(feed.snr_db == null ? null : Math.round(feed.snr_db));
   const notReported = $derived(measured && feed.sample_rate_measured_msps == null);
+  /** a feed that measures but reports no rate has nothing to chart */
+  const rateShown = $derived(!notReported && !(measured && rates.every((v) => v == null)));
 
   // -- LOFAR waterfall ----------------------------------------------------------------------------
   const lofar = $derived(snapshot.lofar_60m);
@@ -113,26 +116,30 @@
   const floorDbfs = $derived(feed.noise_floor_dbfs ?? -45);
 
   /** extra numerals on the ruler: every live slot and waterfall column the feed does not list as heard */
-  const extraLabels = $derived(
-    offBankLabels(
-      heard,
+  const xOfChannel = (ch: number): number => channelX(ch, PLOT_W) + 0.5;
+  /** the heard channels' numerals: neighbours share a range label, one that would touch is dropped */
+  const heardNumerals = $derived(heardLabels(heard, xOfChannel));
+  const extraLabels = $derived([
+    ...offBankLabels(
+      heardNumerals.singles,
       [...new Set([...rxChannels.map((r) => r.channel), ...guides])].filter((ch) => !heard.includes(ch)).sort((a, b) => a - b),
-      (ch) => channelX(ch, PLOT_W) + 0.5,
+      xOfChannel,
     ),
-  );
+    ...heardNumerals.ranges,
+  ]);
 
   // -- telemetry ----------------------------------------------------------------------------------
   const deficit = $derived(measured && feed.sample_rate_measured_msps != null ? ((feed.sample_rate_msps - feed.sample_rate_measured_msps) / feed.sample_rate_msps) * 100 : null);
   const connection = $derived(feed.state === "fault" ? feed.label.replace("FAULT · ", "") : feed.state === "offline" ? "RECONNECTING" : "CONNECTED");
   const TELEMETRY = [
     { key: "device_temp_c", label: "DEVICE TEMP", unit: "°C", gauge: { min: 0, max: 100, major: 20, minor: 10 } },
-    { key: "host_cpu_pct", label: "REMOTE HOST CPU", unit: "%", gauge: { min: 0, max: 100, major: 20, minor: 10 } },
-    { key: "host_temp_c", label: "REMOTE HOST TEMP", unit: "°C", gauge: { min: 0, max: 100, major: 20, minor: 10 } },
-    { key: "device_drops", label: "DEVICE DROPS", unit: "", gauge: null },
+    { key: "host_cpu_pct", label: "HOST CPU", unit: "%", gauge: { min: 0, max: 100, major: 20, minor: 10 } },
+    { key: "host_temp_c", label: "HOST TEMP", unit: "°C", gauge: { min: 0, max: 100, major: 20, minor: 10 } },
+    { key: "device_drops", label: "DROPS", unit: "", gauge: null },
   ] as const;
+  /** the device temperature has no row when the feed does not report it */
+  const shownTelemetry = $derived(TELEMETRY.filter((t) => t.key !== "device_temp_c" || feed.telemetry?.device_temp_c != null));
   const telemetryText = (key: string, value: number): string => (key === "device_drops" ? String(value) : key === "host_cpu_pct" ? pct(value) : fix(value, 1));
-
-  const kindParts = $derived([`FEED`, driverName(feed), feed.site.toUpperCase(), `R ${feed.coverage_radius_km} KM`]);
 </script>
 
 {#snippet blank()}<span class="fb-blank">{fmt.BLANK}</span>{/snippet}
@@ -150,19 +157,15 @@
       <Chip kind="acked" glyph="fault" text="ACK'D {fmt.clock(feed.acked_at, zone).slice(0, 8)}" />
     {/if}
   </header>
-  <div class="fb-insp__kind">
-    {#if feed.state !== "ok"}<span class={look.tone}>{feed.label} · {feed.in_state_label}</span><span class="sep"></span>{/if}
-    {#each kindParts as part, i}
-      {#if i}<span class="sep"></span>{/if}
-      {#if i === 1}<span class="mono">{part}</span>{:else}{part}{/if}
-    {/each}
-  </div>
+  {#if feed.state !== "ok"}
+    <div class="fb-insp__kind"><span class={look.tone}>{feed.label} · {feed.in_state_label}</span></div>
+  {/if}
 
   <div class="fb-insp__body" bind:clientWidth={innerW}>
   <div class="fb-sec">
-    <h4>SPECTRUM · {feed.short}<span class="r">{measured || liveFrame ? `FLOOR ${fix(floor, 1)} dBFS · SNR ${snr ?? fmt.BLANK} dB` : fmt.BLANK}</span></h4>
+    <h4>SPECTRUM<span class="r">{measured || liveFrame ? `FLOOR ${fix(floor, 1)} dBFS · SNR ${snr ?? fmt.BLANK} dB` : fmt.BLANK}</span></h4>
     <div class="fb-plot">
-      <SpectrumPlot width={innerW} gutter={GUTTER} {trace} floorDbfs={floor} receptions={rxChannels} noSamplesText={measured ? "AWAITING SPECTRUM" : `NO SAMPLES · LAST ${sinceClock}`} {heard} bank={heard} {extraLabels} />
+      <SpectrumPlot width={innerW} gutter={GUTTER} {trace} floorDbfs={floor} receptions={rxChannels} noSamplesText={measured ? "AWAITING SPECTRUM" : `NO SAMPLES · LAST ${sinceClock}`} {heard} bank={heardNumerals.singles} {extraLabels} />
     </div>
   </div>
 
@@ -174,10 +177,12 @@
   </div>
 
   <div class="fb-pair">
-  <div class="fb-sec" style="width:{RATE_W}px">
-    <h4>SAMPLE RATE · 15 MIN<span class="r">{measured && !notReported ? `${fix(feed.sample_rate_measured_msps, 4)} MS/s` : fmt.BLANK}</span></h4>
-    <div class="fb-plot"><SampleRateChart width={RATE_W} values={rates} notReported={measured && rates.every((v) => v == null)} /></div>
-  </div>
+  {#if rateShown}
+    <div class="fb-sec" style="width:{RATE_W}px">
+      <h4>SAMPLE RATE · 15 MIN<span class="r">{measured ? `${fix(feed.sample_rate_measured_msps, 4)} MS/s` : fmt.BLANK}</span></h4>
+      <div class="fb-plot"><SampleRateChart width={RATE_W} values={rates} notReported={false} /></div>
+    </div>
+  {/if}
   <div class="fb-sec" style="width:{HALF_W}px">
     <h4>COVERAGE<span class="r">R {feed.coverage_radius_km} KM · <span class="label">RINGS 5 KM</span></span></h4>
     <div class="fb-plot">
@@ -187,7 +192,7 @@
   </div>
 
   <div class="fb-sec">
-    <h4>TELEMETRY · ALL DRIVERS<span class="r"><span class="label">MEASURED BY SDRVIZ · OR AS SET</span></span></h4>
+    <h4>TELEMETRY</h4>
     <div class="fb-kv2">
       <div>
         <div class="colhead">MEASURED</div>
@@ -195,18 +200,15 @@
           {#if feed.state === "fault"}<span class="is-fault">{connection}</span>{:else}{connection}{/if}
         </KeyValue>
         {#if measured}
-          {#if notReported}
-            <KeyValue label="RATE MEASURED"><span class="fb-nr is-solo">NOT REPORTED</span></KeyValue>
-            <KeyValue label="RATE DEFICIT"><span class="fb-nr is-solo">NOT REPORTED</span></KeyValue>
-          {:else}
+          {#if !notReported}
             <KeyValue label="RATE MEASURED" value={fix(feed.sample_rate_measured_msps, 4)} unit="MS/s" />
             <KeyValue label="RATE DEFICIT" value={fix(deficit, 2)} unit="%" />
           {/if}
           <KeyValue label="NOISE FLOOR" value={fix(floor, 1)} unit="dBFS" />
-          <KeyValue label="SNR" value={snr == null ? fmt.BLANK : String(snr)} unit="dB" />
+          {#if snr != null}<KeyValue label="SNR" value={String(snr)} unit="dB" />{/if}
           <KeyValue label="LAST SAMPLE" value={fmt.age(sampleAge)} />
         {:else}
-          {#each ["RATE MEASURED", "RATE DEFICIT", "NOISE FLOOR", "SNR"] as label}<KeyValue {label} children={blank} />{/each}
+          <KeyValue label="NOISE FLOOR" children={blank} />
           <KeyValue label="LAST SAMPLE AGE"><span class="is-stale">{fmt.age(sampleAge, "age")}</span></KeyValue>
         {/if}
       </div>
@@ -223,9 +225,10 @@
   </div>
 
   <div class="fb-sec">
-    <h4>DEVICE + REMOTE HOST<span class="r"><span class="label">{noTelemetry ? "RTL_TCP SENDS NO STATUS · 12-BYTE GREETING, THEN I/Q" : `${driverName(feed).toUpperCase()} · AGENT-ERA FIELDS`}</span></span></h4>
-    <div class="fb-kv2">
-      {#each TELEMETRY as t}
+    <h4>HOST</h4>
+    <!-- the meters are HALF_W wide: a column is never narrower, so nothing runs past the panel -->
+    <div class="fb-kv2" style:--kv-min="{HALF_W}px">
+      {#each shownTelemetry as t (t.key)}
         {@const value = feed.telemetry?.[t.key]}
         {#if noTelemetry}
           <KeyValue label={t.label} na="RTL_TCP" meter={t.gauge ? { w: HALF_W } : undefined} />
@@ -243,12 +246,5 @@
     </div>
   </div>
 
-  </div>
-
-  <div class="fb-sec">
-    <div class="fb-disc">
-      <button class="disclosure" aria-expanded="false" disabled={!session.isAdmin} onclick={onedit}>RECEIVER PARAMETERS</button>
-      <span class="t-micro">GAIN · SQUELCH DEFAULTS · FFT SIZE · PPM CORRECTION</span>
-    </div>
   </div>
 </section>

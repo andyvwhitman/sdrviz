@@ -242,7 +242,6 @@
   const countToday = $derived(day && day.date === todayKey ? totalsOf(day.buckets).count : null);
   const dayLabel = $derived(isToday ? "TODAY" : dayName(viewDate!));
   const heading = $derived(dayHeading(day?.date ?? viewDate ?? todayKey, todayKey));
-  const lastHeardMs = $derived(store?.rows[0] ? Date.parse(store.rows[0].started_at) : null);
   /** the newest recording's end, for the hero when the live snapshot has no last_heard for this channel */
   const lastHeardFallback = $derived.by(() => {
     const newest = store?.rows[0];
@@ -336,15 +335,13 @@
         </div>
       {/if}
 
-      {#if !enabledAnywhere}
-        <div class="pane__lid"><span class="pane__lid-k"><Glyph name="chevron-right" size={12} />TODAY · NOT RECORDED · NOT ENABLED ON ANY NODE</span></div>
-      {:else if day && day.recording_since === null}
+      {#if enabledAnywhere && day && day.recording_since === null}
         <div class="pane__lid"><span class="pane__lid-k"><Glyph name="chevron-right" size={12} />TODAY · NO RECORDINGS YET</span></div>
-      {:else}
+      {:else if enabledAnywhere}
         <button class="pane__lid pane__lid--btn" type="button" aria-expanded={lidOpen} onclick={toggleLid}>
           <span class="pane__lid-k"><Glyph name={lidOpen ? "chevron-down" : "chevron-right"} size={12} />{dayLabel}</span>
           {#if !lidOpen && day}
-            <MiniStrip buckets={day.buckets} recordingSince={day.recording_since} {nowMs} {keyed} lastS={lastHeardMs === null || width < 440 ? null : (nowMs - lastHeardMs) / 1000} label={info.label} />
+            <MiniStrip buckets={day.buckets} recordingSince={day.recording_since} {nowMs} {keyed} label={info.label} />
           {/if}
         </button>
         <div class="pane__lidbody" class:is-open={lidOpen}>
@@ -363,7 +360,6 @@
                 {nowMs}
                 {keyedElapsed}
                 {jumped}
-                {lastHeardMs}
                 canBack={(viewDate ?? todayKey) > earliest}
                 canForward={!isToday}
                 onstep={step}
@@ -389,6 +385,7 @@
           {todayKey}
           mhz={fmt.freq(info.freq_mhz)}
           enabled={enabledAnywhere}
+          showNode={(info.assignments?.length ?? 0) > 1}
           {selectedId}
           bucket={jumped}
           {onAir}

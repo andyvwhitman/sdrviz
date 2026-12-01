@@ -8,7 +8,7 @@
   import * as fmt from "$lib/hud/fmt";
   import type { Feed, TxRow } from "$lib/types/live";
   import { silentAge } from "./liveFeed.svelte";
-  import { driverName, feedLook, fix, isMeasured, siteName } from "./look";
+  import { feedLook, fix, isMeasured, siteName } from "./look";
 
   interface Props {
     feed: Feed;
@@ -59,7 +59,6 @@
     <PositionGlyph state={look.glyph} />
     <span class="fb-card__id">{feed.short}</span><span class="fb-card__site">{siteName(feed)}</span>
     {#if feed.sim}<SimTag />{/if}
-    <span class="fb-card__drv is-slot" title={driverName(feed)}>{driverName(feed)}</span>
     {#if session.isAdmin}<Toggle label="ENABLED" checked={feed.enabled} onchange={onenable} />{/if}
   </header>
 
@@ -75,15 +74,15 @@
   </div>
 
   <div class="fb-mini is-row">
-    <div><span class="k">RATE<span class="u">MS/s</span></span>{#if measured && feed.sample_rate_measured_msps == null}<span class="v is-nr">N/R</span>{:else}<span class="v" class:is-blank={!measured}>{measured ? fix(feed.sample_rate_measured_msps, 3) : fmt.BLANK}</span>{/if}</div>
+    {#if measured && feed.sample_rate_measured_msps != null}
+      <div><span class="k">RATE<span class="u">MS/s</span></span><span class="v">{fix(feed.sample_rate_measured_msps, 3)}</span></div>
+    {/if}
     <div><span class="k">CENTRE<span class="u">MHz</span></span><span class="v is-set">{fmt.freq(feed.center_mhz)}</span></div>
     <div><span class="k">GAIN<span class="u">dB</span></span><span class="v is-set">{fix(feed.gain_db, 1)}</span></div>
     <div><span class="k">PPM</span><span class="v is-set">{fix(feed.ppm, 0)}</span></div>
-    <div><span class="k">SNR<span class="u">dB</span></span><span class="v" class:is-blank={feed.snr_db == null}>{feed.snr_db == null ? fmt.BLANK : Math.round(feed.snr_db)}</span></div>
-    <div>
-      <span class="k">{measured ? "LAST" : "AGE"}</span>
-      <span class="v" class:is-stale={!measured}>{fmt.age(silent.value, measured ? "last" : "age")}</span>
-    </div>
+    {#if feed.snr_db != null}
+      <div><span class="k">SNR<span class="u">dB</span></span><span class="v">{Math.round(feed.snr_db)}</span></div>
+    {/if}
   </div>
 
   <div class="fb-tel">
@@ -104,7 +103,7 @@
     <div class="fb-rx" class:is-none={!receptions.length}>
       <span class="k">RX</span>
       {#each receptions as { tx, r }}
-        <span class="r"><PositionGlyph state="tx" />{tx.aar} <small>{Math.round(r.snr_db ?? 0)} dB</small>{#if tx.feed_id === feed.id}<b>PRIMARY</b>{/if}</span>
+        <span class="r"><PositionGlyph state="tx" />{tx.aar} <small>{Math.round(r.snr_db ?? 0)} dB</small>{#if tx.feed_id === feed.id && (tx.receptions?.length ?? 0) > 1}<b>PRIMARY</b>{/if}</span>
       {:else}
         <span class="t-micro">NO KEY-UP HEARD</span>
       {/each}

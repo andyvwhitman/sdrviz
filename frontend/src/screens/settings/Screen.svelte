@@ -6,6 +6,7 @@
   import { api } from "$lib/api/client";
   import AiAccessCard from "./AiAccessCard.svelte";
   import BackendPanel from "./BackendPanel.svelte";
+  import ChangelogLink from "./ChangelogLink.svelte";
   import DocsCard from "./DocsCard.svelte";
   import NodesSection from "./NodesSection.svelte";
   import type { BackendStats, RadioStatus } from "./types";
@@ -43,5 +44,6 @@
     <DocsCard />
     <AiAccessCard />
     <BackendPanel {stats} {radio} failed={statsFailed} />
+    <ChangelogLink />
   </section>
 </div>

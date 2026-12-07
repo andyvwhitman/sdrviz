@@ -46,3 +46,10 @@
 .nd-meta { margin-top: 10px; }
 .nd-high { color: var(--state-stale); }
 .nd-key { margin: 10px 0 0; }
+
+/* the changelog row at the foot of the right column, outside any card (sprint 8, A14) */
+.st-changelog { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--grid); border-bottom: 0; color: var(--ink-2); text-decoration: none; }
+.st-changelog:hover { color: var(--ink); border-bottom: 0; }
+.st-changelog__k { font: 500 var(--fs-11)/1 var(--font-label); letter-spacing: var(--track-label); color: var(--ink-3); }
+.st-changelog__v { font: 400 var(--fs-12)/1 var(--font-data); }
+.st-changelog .grow { flex: 1; }

@@ -17,5 +17,6 @@ build-screens
 design
 docs
 !docs/api
+!docs/CHANGELOG.md
 receiver
 tools

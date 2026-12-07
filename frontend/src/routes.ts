@@ -6,7 +6,7 @@
 import type { Component } from "svelte";
 import StubScreen from "$lib/components/StubScreen.svelte";
 
-export type ScreenId = "live-ops" | "frequencies" | "feeds" | "map" | "settings" | "spot" | "frequency" | "docs" | "login" | "kit";
+export type ScreenId = "live-ops" | "frequencies" | "feeds" | "map" | "settings" | "spot" | "frequency" | "docs" | "changelog" | "login" | "kit";
 
 export interface Route {
   id: ScreenId;
@@ -57,6 +57,8 @@ export const ROUTES: Route[] = [
   { id: "frequency", path: "/frequency", name: "FREQUENCY", dir: "frequency", shell: true, layout: "page", prefix: true },
   // reference, not an instrument: reached from a Settings card and absent from NAV (decision 79, D15)
   { id: "docs", path: "/docs", name: "DOCS", dir: "docs", shell: true, layout: "page", prefix: true },
+  // every update, newest first: reached from the foot of Settings, open to viewers (sprint 8, A12)
+  { id: "changelog", path: "/changelog", name: "CHANGELOG", dir: "changelog", shell: true, layout: "page" },
   { id: "login", path: "/login", name: "LOGIN", dir: "system", shell: false, phone: "page" },
   ...(import.meta.env.DEV ? [{ id: "kit", path: "/kit", name: "KIT", dir: "kit", shell: true } as const] : []),
 ];

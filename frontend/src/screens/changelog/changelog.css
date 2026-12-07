@@ -1,0 +1,22 @@
+/* Changelog (docs/sprint-8/additions.md, A13): the Docs reading column, no rail. Tokens only. */
+.cl { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; color: var(--ink); }
+.cl__title { margin: 0 0 32px; font: var(--type-title-lg); letter-spacing: var(--track-title); text-transform: uppercase; }
+.cl__entry { border-top: 1px solid var(--grid); padding-top: 16px; margin-bottom: 40px; }
+.cl__head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 12px; }
+.cl__head h2 { flex: 1; margin: 0; font: var(--type-title); letter-spacing: var(--track-title); text-transform: uppercase; }
+.cl__head time { font: 400 var(--fs-13)/1 var(--font-data); color: var(--ink-2); white-space: nowrap; }
+.cl__summary { margin: 0 0 16px; font: 400 var(--fs-15)/1.55 var(--font-read); color: var(--ink); }
+.cl__bullets { list-style: none; margin: 0; padding: 0; }
+.cl__bullets li { position: relative; padding-left: 18px; margin-bottom: 6px; font: 400 var(--fs-14)/1.5 var(--font-read); color: var(--ink-2); }
+/* a 6 px hairline dash instead of a dot */
+.cl__bullets li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 6px; border-top: 1px solid var(--line); }
+
+/* the newest entry builds on: head, then summary, then bullets, 40 ms apart */
+.cl__entry.is-new > * { animation: cl-in var(--t-commit) var(--ease-instrument) both; animation-delay: calc(var(--n) * 40ms); }
+@keyframes cl-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cl__entry.is-new > * { animation: none; }
+}
+@media (min-width: 900px) {
+  .cl { padding: 40px 0 64px; }
+}

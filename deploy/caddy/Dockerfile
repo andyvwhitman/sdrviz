@@ -6,6 +6,8 @@ RUN npm ci
 COPY frontend/ ./
 # the Docs page bundles docs/api/*.md from above frontend/ (frontend/src/screens/docs/docs.ts)
 COPY docs/api /build/docs/api
+# the Changelog page and the Settings row bundle docs/CHANGELOG.md the same way
+COPY docs/CHANGELOG.md /build/docs/CHANGELOG.md
 RUN npm run build
 
 FROM caddy:2-alpine

@@ -88,7 +88,8 @@ def simplified(kind: str, line: list[list[float]]) -> list[list[float]]:
 def multiline(kind: str, lines: list[list[list[float]]]) -> dict:
     """One feature per kind: hundreds of small features would cost more in JSON than their points."""
     kept = [line for line in (simplified(kind, raw) for raw in lines) if line]
-    return {"type": "Feature", "properties": {"kind": kind}, "geometry": {"type": "MultiLineString", "coordinates": kept}}
+    geometry = {"type": "MultiLineString", "coordinates": kept}
+    return {"type": "Feature", "properties": {"kind": kind}, "geometry": geometry}
 
 
 def state_lines(refresh: bool) -> list[dict]:
@@ -113,7 +114,9 @@ def state_labels(refresh: bool) -> list[dict]:
         if p.get("adm0_a3") != "USA" or not p.get("postal"):
             continue
         lon, lat = round(p["longitude"], 3), round(p["latitude"], 3)
-        labels.append({"type": "Feature", "properties": {"kind": "label", "code": p["postal"], "name": p["name"]}, "geometry": {"type": "Point", "coordinates": [lon, lat]}})
+        properties = {"kind": "label", "code": p["postal"], "name": p["name"]}
+        point = {"type": "Point", "coordinates": [lon, lat]}
+        labels.append({"type": "Feature", "properties": properties, "geometry": point})
     return sorted(labels, key=lambda f: f["properties"]["code"])
 
 
@@ -168,14 +171,15 @@ SECTION = "## Natural Earth"
 
 
 def write_attribution() -> None:
-    """Replace (or add) the Natural Earth section of ATTRIBUTION.md; tools/fetch_geo.py keeps it when it rewrites the file."""
+    """Replace (or add) the Natural Earth section of ATTRIBUTION.md; tools/fetch_geo.py keeps it on a rewrite."""
     path = OUT_DIR / "ATTRIBUTION.md"
     text = path.read_text(encoding="utf-8") if path.exists() else "# Map geometry attribution\n"
     head = text.split(SECTION)[0].rstrip() + "\n\n"
     path.write_text(
         head + f"{SECTION}\n\n"
         "`states.geojson` (state lines, the US land border, the continental coastline, state label points) and "
-        "`cities.geojson` are made with Natural Earth, which is in the public domain: <https://www.naturalearthdata.com>. "
+        "`cities.geojson` are made with Natural Earth, which is in the public domain: "
+        "<https://www.naturalearthdata.com>. "
         "No on-screen credit is required.\n\n"
         f"`python3 tools/fetch_borders.py` simplified the lines ({TOLERANCE_M['state']:.0f} m states, "
         f"{TOLERANCE_M['border']:.0f} m land border, {TOLERANCE_M['coast']:.0f} m coast) and kept cities of 1,000,000 "
@@ -189,12 +193,14 @@ def main() -> int:
     parser.add_argument("--refresh", action="store_true", help="download the sources again")
     args = parser.parse_args()
     lines, labels = state_lines(args.refresh), state_labels(args.refresh)
-    size = write("states", lines + labels, "Three MultiLineStrings (kind state, border, coast) and one Point per state (kind label, with its postal code).")
+    note = "Three MultiLineStrings (kind state, border, coast) and a Point per state (kind label, postal code)."
+    size = write("states", lines + labels, note)
     places = cities(args.refresh)
     size += write("cities", places, "tier 1: 1,000,000+; tier 2: 250,000+; tier 3: 50,000+ near the corridor.")
     write_attribution()
     counts = {t: sum(1 for c in places if c["properties"]["tier"] == t) for t, _ in TIERS}
-    print(f"  {sum(len(f['geometry']['coordinates']) for f in lines)} lines, {len(labels)} state labels, cities by tier {counts}, total {size / 1024:.0f} KB")
+    count = sum(len(f["geometry"]["coordinates"]) for f in lines)
+    print(f"  {count} lines, {len(labels)} state labels, cities by tier {counts}, total {size / 1024:.0f} KB")
     if size > SIZE_BUDGET:
         print(f"  over the {SIZE_BUDGET // 1024} KB budget: raise TOLERANCE_M", file=sys.stderr)
         return 1

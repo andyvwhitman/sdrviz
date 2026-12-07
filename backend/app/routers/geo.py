@@ -41,6 +41,18 @@ def water(request: Request, rt: RT) -> Response:
     return _geojson(request, rt.settings.geo_dir / "water.geojson")
 
 
+@router.get("/states")
+def states(request: Request, rt: RT) -> Response:
+    """State lines, the land border, the coastline and state label points (tools/fetch_borders.py, Natural Earth)."""
+    return _geojson(request, rt.settings.geo_dir / "states.geojson")
+
+
+@router.get("/cities")
+def cities(request: Request, rt: RT) -> Response:
+    """Major cities with a population tier (tools/fetch_borders.py, Natural Earth)."""
+    return _geojson(request, rt.settings.geo_dir / "cities.geojson")
+
+
 @router.get("/places")
 def places(rt: RT) -> JSONResponse:
     places = json.loads((rt.settings.seed_dir / "places.json").read_text(encoding="utf-8"))

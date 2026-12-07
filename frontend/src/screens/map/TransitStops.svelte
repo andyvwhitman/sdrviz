@@ -1,56 +1,43 @@
 <svelte:options namespace="svg" />
 <script lang="ts">
   /**
-   * Stops from the transit API (GET /transit/stops): a diamond for an intercity station, a small circle for a
-   * commuter stop. Click one for its board. Names show from a zoom where they have room, one per grid cell.
+   * Stops from the transit API (GET /transit/stops), as laid out by `layoutStops`: a diamond for an intercity station,
+   * a circle for a commuter stop, both larger the further out the map is. The mark and the name open the stop's board.
    */
-  import { displayName } from "$lib/displayName";
-  import type { Stop } from "$lib/types/transit";
-  import { dist, type Pt } from "./lib/geom";
-  import type { LonLat } from "./lib/project";
-  import { thinByGrid } from "./lib/transitView";
+  import { bracketOffset, hitRadius, markHalf, type PlacedStop } from "./lib/marks";
   import SelectBracket from "./SelectBracket.svelte";
 
   interface Props {
-    stops: Stop[];
-    project: (p: LonLat) => Pt;
-    width: number;
-    height: number;
+    placed: PlacedStop[];
     /** map zoom */
     k: number;
-    /** marks already on the map (the regional stations): a stop on top of one is not drawn again */
-    avoid: Pt[];
+    phone: boolean;
     selectedId: string | null;
     onselect: (stopId: string) => void;
   }
-  let { stops, project, width, height, k, avoid, selectedId, onselect }: Props = $props();
+  let { placed, k, phone, selectedId, onselect }: Props = $props();
 
-  const MARGIN = 20;
-  const NAME_ZOOM = 1.2;
-  const NAME_CELL = 120;
-
-  const placed = $derived(
-    stops
-      .map((s) => ({ s, at: project([s.lon, s.lat]) }))
-      .filter(({ at }) => at[0] > -MARGIN && at[0] < width + MARGIN && at[1] > -MARGIN && at[1] < height + MARGIN)
-      .filter(({ at, s }) => s.id === selectedId || !avoid.some((a) => dist(a, at) < 7)),
-  );
-  const named = $derived(k >= NAME_ZOOM ? new Set(thinByGrid(placed.filter(({ s }) => s.kind === "intercity" || k >= 6), (p) => p.at, NAME_CELL).map((p) => p.s.id)) : new Set<string>());
-  const names = $derived(placed.map(({ s }) => s.name));
   const f1 = (v: number): string => v.toFixed(1);
+  const kindOf = (kind: string): "intercity" | "stop" => (kind === "intercity" ? "intercity" : "stop");
 </script>
 
 <g class="mp-tx-stops">
-  {#each placed as { s, at } (s.id)}
-    <g class="mp-hit" role="button" tabindex="-1" onclick={(e) => (e.stopPropagation(), onselect(s.id))} onkeydown={(e) => e.key === "Enter" && onselect(s.id)}>
-      <circle class="mp-stop-hit" cx={f1(at[0])} cy={f1(at[1])} r="10" />
-      {#if s.kind === "intercity"}
-        <path class="s-emph k-ink f-void" d="M{f1(at[0])} {f1(at[1] - 5)}l5 5l-5 5l-5 -5Z" />
-      {:else}
-        <circle class="s-hair k-line f-void" cx={f1(at[0])} cy={f1(at[1])} r="3" />
+  {#each placed as { s, at, name } (s.id)}
+    {@const kind = kindOf(s.kind)}
+    <g class="mp-hit" role="button" tabindex="-1" aria-label={s.name} onclick={(e) => (e.stopPropagation(), onselect(s.id))} onkeydown={(e) => e.key === "Enter" && onselect(s.id)}>
+      <circle class="mp-stop-hit" cx={f1(at[0])} cy={f1(at[1])} r={hitRadius(kind, k, phone)} />
+      <g transform="translate({f1(at[0])} {f1(at[1])})">
+        {#if kind === "intercity"}
+          <path class="mp-mark" style:transform="scale({markHalf(kind, k)})" d="M0 -1L1 0L0 1L-1 0Z" />
+        {:else}
+          <circle class="mp-mark" style:transform="scale({markHalf(kind, k)})" r="1" />
+        {/if}
+      </g>
+      {#if s.id === selectedId}<SelectBracket x={at[0]} y={at[1]} o={bracketOffset(kind, k)} a={10} />{/if}
+      {#if name}
+        <rect class="mp-stop-hit" x={f1(name.box.x0 - 2)} y={f1(name.box.y0 - 2)} width={f1(name.box.x1 - name.box.x0 + 4)} height={f1(name.box.y1 - name.box.y0 + 4)} />
+        <text class="mp-stn" x={f1(name.x)} y={f1(name.y)}>{name.text}</text>
       {/if}
-      {#if s.id === selectedId}<SelectBracket x={at[0]} y={at[1]} o={11} a={10} />{/if}
-      {#if named.has(s.id)}<text class="mp-stn" x={f1(at[0] + 9)} y={f1(at[1] + 4)}>{displayName(s, names)}</text>{/if}
     </g>
   {/each}
 </g>

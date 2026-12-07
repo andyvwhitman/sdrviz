@@ -1,3 +1,10 @@
+<script module lang="ts">
+  import type { Borders as BordersData } from "./lib/borders";
+  /** the state lines and cities are fetched once per page load, shared by every map that mounts */
+  let bordersCache: BordersData | null = null;
+  let bordersPromise: Promise<BordersData> | null = null;
+</script>
+
 <script lang="ts">
   import { viewport } from "$lib/stores/viewport.svelte";
   /**
@@ -8,6 +15,7 @@
    * state changes, or a train has moved 12 px from where it was placed).
    */
   import { untrack } from "svelte";
+  import { api } from "$lib/api/client";
   import DataBlockSvg from "$lib/components/DataBlockSvg.svelte";
   import * as fmt from "$lib/hud/fmt";
   import type { GlyphState } from "$lib/hud/tile";
@@ -42,6 +50,8 @@
   import { scaleSpec } from "./lib/scale";
   import { layoutSchematic, schematicTrainPosition } from "./lib/schematicLayout";
   import { nearestStop, viewBbox } from "./lib/transitView";
+  import { bordersFrom, coastOpacity, placeCities, placeStateCodes, type Borders } from "./lib/borders";
+  import { hitRadius, layoutStops, markHalf } from "./lib/marks";
   import type { Selection } from "./lib/selection";
   import type { MapData, Place } from "./lib/types";
   import type { Vehicle } from "$lib/types/transit";
@@ -144,6 +154,21 @@
   const REGIONAL_FADE = [0.25, 0.6];
   const regional = $derived(Math.max(0, Math.min(1, (view.k - REGIONAL_FADE[0]) / (REGIONAL_FADE[1] - REGIONAL_FADE[0]))));
   const regionalStyle = $derived(`opacity:${regional.toFixed(2)};${regional === 0 ? "display:none" : ""}`);
+
+  // state lines, state codes and cities: fetched after the first paint; until they arrive the layer is simply absent
+  let borders = $state.raw<Borders | null>(bordersCache);
+  $effect(() => {
+    if (borders) return;
+    let live = true;
+    bordersPromise ??= Promise.all([api.geo.states(), api.geo.cities()]).then(([states, cities]) => (bordersCache = bordersFrom(states as never, cities as never)));
+    bordersPromise.then((b) => live && (borders = b)).catch((e: unknown) => {
+      bordersPromise = null;
+      console.warn("no state lines", e);
+    });
+    return () => (live = false);
+  });
+  const linesPath = (lines: LonLat[][]): string => lines.map((l) => dPath(l.map((c) => project(c)))).join("");
+  const borderPaths = $derived(borders ? { state: linesPath(borders.lines.state), border: linesPath(borders.lines.border), coast: regional < 1 ? linesPath(borders.lines.coast) : "" } : null);
 
   // the route lines and stops for what the canvas shows (the schematic always shows the corridor)
   $effect(() => {
@@ -471,6 +496,29 @@
     return layoutGeo(input);
   });
 
+  // transit stops, then the cities and state codes, which yield to every name already placed
+  const stopLayout = $derived(
+    geoLayout
+      ? layoutStops({
+          stops: transit.stops, project, width, height, k: view.k, selectedId: stopId, measure,
+          avoid: regional > 0.5 ? Object.values(geoLayout.stationPos).map((p) => p.pt) : [],
+          avoidPx: pxPerKm * 0.4, // the backend's station merge radius
+        })
+      : [],
+  );
+  const borderLabels = $derived.by(() => {
+    if (!borders || !geoLayout) return { cities: [], codes: [] };
+    const avoid = [...(regional > 0 ? geoLayout.labelRects : []), ...stopLayout.flatMap((p) => (p.name ? [p.name.box] : [])), ...overlays];
+    const named = [
+      ...(regional > 0 ? geoLayout.stationNames.map((l) => ({ text: l.text, at: [l.x, l.y] as Pt })) : []),
+      ...(regional > 0 ? geoLayout.terminals.map((t) => ({ text: t.lines.map((l) => l.text).join(" "), at: [(t.box.x0 + t.box.x1) / 2, (t.box.y0 + t.box.y1) / 2] as Pt })) : []),
+      ...stopLayout.flatMap((p) => (p.name ? [{ text: p.name.text, at: p.at }] : [])),
+    ];
+    const input = { borders, project, width: free, height, k: view.k, measure, avoid, named };
+    const cities = placeCities(input);
+    return { cities, codes: placeStateCodes(input, cities) };
+  });
+
   const placeById = $derived.by(() => {
     const out: Record<string, Place> = {};
     for (const p of [...stations, ...data.places.landmarks, ...data.places.detectors, ...data.places.feeds, ...(data.routes.derived_points ?? [])]) out[p.id] = p;
@@ -635,6 +683,13 @@
       <g class="graticule">
         {#each geoLayout.graticule as g (g.label)}<path class="s-hair k-grid" d={dPath(g.pts)} />{/each}
       </g>
+      {#if borderPaths}
+        <g class="mp-borders">
+          {#if borderPaths.coast}<path class="s-hair k-faint" style:opacity={coastOpacity(regional).toFixed(2)} d={borderPaths.coast} />{/if}
+          <path class="mp-state" d={borderPaths.state} />
+          <path class="mp-state is-border" d={borderPaths.border} />
+        </g>
+      {/if}
       <TransitLines lines={transit.lines} {base} {view} />
       <g class="mp-regional" style={regionalStyle}>
       <g class="mp-water">
@@ -705,31 +760,47 @@
       <g class="mp-stations">
         {#each stations as s (s.id)}
           {@const sp = geoLayout.stationPos[s.id]}
-          {@const h = TERMINALS.has(s.id) ? 6 : 3}
-          {@const [nx, ny] = [-sp.dir[1], sp.dir[0]]}
-          <g class="mp-hit" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); onplace(s.id); }} onkeydown={(e) => e.key === "Enter" && onplace(s.id)}>
-            <path class="s-emph k-ink" d="M{(sp.pt[0] - nx * h).toFixed(1)} {(sp.pt[1] - ny * h).toFixed(1)}L{(sp.pt[0] + nx * h).toFixed(1)} {(sp.pt[1] + ny * h).toFixed(1)}" />
-            {#if TERMINALS.has(s.id)}
-              <rect class="s-hair k-ink" x={(sp.pt[0] - 4.5).toFixed(1)} y={(sp.pt[1] - 4.5).toFixed(1)} width="9" height="9" transform="rotate({((Math.atan2(sp.dir[1], sp.dir[0]) * 180) / Math.PI).toFixed(1)} {sp.pt[0].toFixed(1)} {sp.pt[1].toFixed(1)})" />
-            {/if}
+          {@const kind = TERMINALS.has(s.id) ? "terminal" : "stop"}
+          <g class="mp-hit" role="button" tabindex="-1" aria-label={s.name} onclick={(e) => { e.stopPropagation(); onplace(s.id); }} onkeydown={(e) => e.key === "Enter" && onplace(s.id)}>
+            <circle class="mp-stop-hit" cx={sp.pt[0].toFixed(1)} cy={sp.pt[1].toFixed(1)} r={hitRadius(kind, view.k, viewport.phone)} />
+            <g transform="translate({sp.pt[0].toFixed(1)} {sp.pt[1].toFixed(1)}) rotate({kind === 'terminal' ? ((Math.atan2(sp.dir[1], sp.dir[0]) * 180) / Math.PI).toFixed(1) : 0})">
+              {#if kind === "terminal"}
+                <rect class="mp-mark" style:transform="scale({markHalf(kind, view.k)})" x="-1" y="-1" width="2" height="2" />
+              {:else}
+                <circle class="mp-mark" style:transform="scale({markHalf(kind, view.k)})" r="1" />
+              {/if}
+            </g>
           </g>
         {/each}
         {#each geoLayout.stationNames as l (l.text + l.x)}
-          <text class="mp-stn" x={l.x.toFixed(1)} y={l.y.toFixed(1)} text-anchor={l.anchor}>{l.text}</text>
+          {@const w = l.w ?? 0}
+          {@const x0 = l.anchor === "start" ? l.x : l.anchor === "end" ? l.x - w : l.x - w / 2}
+          <g class="mp-hit" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); if (l.id) onplace(l.id); }} onkeydown={(e) => e.key === "Enter" && l.id && onplace(l.id)}>
+            <rect class="mp-stop-hit" x={(x0 - 4).toFixed(1)} y={(l.y - 14).toFixed(1)} width={(w + 8).toFixed(1)} height="18" />
+            <text class="mp-stn" x={l.x.toFixed(1)} y={l.y.toFixed(1)} text-anchor={l.anchor}>{l.text}</text>
+          </g>
         {/each}
         {#each geoLayout.terminals as t (t.id)}
-          {#if t.tie}<path class="s-hair k-ink3" d="M{t.tie[0][0].toFixed(1)} {t.tie[0][1].toFixed(1)}L{t.tie[1][0].toFixed(1)} {t.tie[1][1].toFixed(1)}" />{/if}
-          <rect class="mp-f-void" x={t.box.x0.toFixed(1)} y={(t.box.y0 + 1).toFixed(1)} width={(t.box.x1 - t.box.x0).toFixed(1)} height={(t.box.y1 - t.box.y0 - 2).toFixed(1)} />
-          {#each t.lines as l (l.text)}
-            <text class="mp-term" x={l.x.toFixed(1)} y={l.y.toFixed(1)} text-anchor={l.anchor}>{l.text}</text>
-          {/each}
+          <g class="mp-hit" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); onplace(t.id); }} onkeydown={(e) => e.key === "Enter" && onplace(t.id)}>
+            {#if t.tie}<path class="s-hair k-ink3" d="M{t.tie[0][0].toFixed(1)} {t.tie[0][1].toFixed(1)}L{t.tie[1][0].toFixed(1)} {t.tie[1][1].toFixed(1)}" />{/if}
+            <rect class="mp-f-void" x={t.box.x0.toFixed(1)} y={(t.box.y0 + 1).toFixed(1)} width={(t.box.x1 - t.box.x0).toFixed(1)} height={(t.box.y1 - t.box.y0 - 2).toFixed(1)} />
+            {#each t.lines as l (l.text)}
+              <text class="mp-term" x={l.x.toFixed(1)} y={l.y.toFixed(1)} text-anchor={l.anchor}>{l.text}</text>
+            {/each}
+          </g>
         {/each}
       </g>
       </g>
-      <TransitStops
-        stops={transit.stops} {project} {width} {height} k={view.k} selectedId={stopId} onselect={onstop}
-        avoid={regional > 0.5 ? Object.values(geoLayout.stationPos).map((p) => p.pt) : []}
-      />
+      <g class="mp-places">
+        {#each borderLabels.codes as c (c.label.code)}
+          <text class="mp-state-code" x={c.x.toFixed(1)} y={c.y.toFixed(1)} text-anchor="middle">{c.label.code}</text>
+        {/each}
+        {#each borderLabels.cities as c (`${c.city.name}/${c.city.state}`)}
+          <path class="s-hair k-ink3" d="M{(c.pt[0] - 3.5).toFixed(1)} {c.pt[1].toFixed(1)}h7M{c.pt[0].toFixed(1)} {(c.pt[1] - 3.5).toFixed(1)}v7" />
+          <text class="mp-city" x={c.x.toFixed(1)} y={c.y.toFixed(1)}>{c.city.name}</text>
+        {/each}
+      </g>
+      <TransitStops placed={stopLayout} k={view.k} phone={viewport.phone} selectedId={stopId} onselect={onstop} />
       <ScaleBar right={free - SCALE_RIGHT} y={scaleY} {pxPerKm} />
       <g class="mp-north">
         <circle class="s-hair k-faint" cx={free - 48} cy="92" r="2" />

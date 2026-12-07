@@ -180,6 +180,8 @@ export const api = {
     rail: () => get("/geo/rail"),
     railDetail: () => get("/geo/rail-detail"),
     water: () => get("/geo/water"),
+    states: () => get("/geo/states"),
+    cities: () => get("/geo/cities"),
     places: () => get("/geo/places"),
     routes: () => get("/geo/routes"),
   },

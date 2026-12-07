@@ -5,7 +5,7 @@
  */
 
 import type { Direction } from "$lib/hud/dataBlock";
-import { Boxes, dist, lerp, type Pt, type Rect, segRect } from "./geom";
+import { bboxOf, Boxes, dist, lerp, type Pt, type Rect, segRect } from "./geom";
 import { BlockPlacer, leaderLength, railLinesThrough, type PlacementContext, type RailSegments } from "./blockPlacer";
 import {
   GeoLabeler, type LinkLabel, type LinkSpec, nameRank, type StationPos, TERMINALS, type TerminalLabel, type TextLabel,
@@ -133,6 +133,8 @@ export interface GeoLayout {
   detectorPos: Record<string, Pt>;
   /** station names and terminal blocks, padded, for labels drawn over the map to keep clear of */
   nameRects: Rect[];
+  /** every placed name, line names included, for the city labels to keep clear of */
+  labelRects: Rect[];
   stationNames: TextLabel[];
   terminals: TerminalLabel[];
   lineLabels: TextLabel[];
@@ -437,6 +439,7 @@ export function layoutGeo(input: GeoInput): GeoLayout {
     stationPos,
     detectorPos,
     nameRects: labeler.glyphs.filter((g) => g && g.kind !== "line" && g.rect).map((g) => g!.rect!),
+    labelRects: labeler.glyphs.filter((g) => g !== null).map((g) => g!.rect ?? bboxOf(g!.poly)),
     stationNames: labeler.stationNames.filter((n): n is TextLabel => n !== null),
     terminals: labeler.terminals,
     lineLabels: labeler.lineLabels,

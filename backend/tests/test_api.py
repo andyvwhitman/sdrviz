@@ -273,6 +273,9 @@ class TestOther:
         again = client.get("/api/geo/rail", headers={"If-None-Match": rail.headers["etag"]})
         assert again.status_code == 304
         assert client.get("/api/geo/water").status_code == 200
+        kinds = {f["properties"]["kind"] for f in client.get("/api/geo/states").json()["features"]}
+        assert kinds == {"state", "border", "coast", "label"}
+        assert {f["properties"]["tier"] for f in client.get("/api/geo/cities").json()["features"]} == {1, 2, 3}
         assert "stations" in client.get("/api/geo/places").json()
         assert client.get("/api/geo/routes").json()["routes"]
 

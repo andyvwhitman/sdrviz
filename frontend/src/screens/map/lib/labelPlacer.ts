@@ -44,6 +44,10 @@ export interface StationPos {
 }
 
 export interface TextLabel {
+  /** the station a name belongs to (station names only), so the name opens it */
+  id?: string;
+  /** measured width (station names only), for the name's hit rect */
+  w?: number;
   text: string;
   x: number;
   y: number;
@@ -169,7 +173,7 @@ export class GeoLabeler {
         this.early.set(s.id, { box, nameIndex: this.stationNames.length, glyphIndex: this.glyphs.length });
       }
       this.glyphs.push({ kind: "station", text: name, poly: rectPoly(padRect(glyph, 2)), rect: padRect(glyph, 2) });
-      this.stationNames.push({ text: name, x, y, anchor });
+      this.stationNames.push({ id: s.id, w, text: name, x, y, anchor });
       return;
     }
     const outside = pt[0] < 0 || pt[0] > width || pt[1] < 0 || pt[1] > height;

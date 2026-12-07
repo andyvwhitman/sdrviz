@@ -359,7 +359,10 @@ def write(name: str, features: list[dict], note: str) -> int:
 
 
 def write_attribution() -> None:
-    (OUT_DIR / "ATTRIBUTION.md").write_text(
+    path = OUT_DIR / "ATTRIBUTION.md"
+    # tools/fetch_borders.py owns the Natural Earth section: keep it
+    kept = path.read_text(encoding="utf-8").partition("## Natural Earth")[1:] if path.exists() else ("", "")
+    path.write_text(
         "# Map geometry attribution\n\n"
         "`rail.geojson` and `water.geojson` are derived from OpenStreetMap data.\n\n"
         "**© OpenStreetMap contributors.** The data is available under the Open Database License (ODbL 1.0): "
@@ -370,7 +373,8 @@ def write_attribution() -> None:
         "Quantico VA to Perryville MD. Parallel tracks within "
         f"{COVER_M['rail']:.0f} m were collapsed to one line and lines were Douglas-Peucker simplified "
         f"({TOLERANCE_M['rail']:.0f} m rail, {TOLERANCE_M['water']:.0f} m shoreline). "
-        "Rail `class` is `nec`, `passenger` (used by an OSM `route=train` relation) or `freight`.\n",
+        "Rail `class` is `nec`, `passenger` (used by an OSM `route=train` relation) or `freight`.\n"
+        + (f"\n{kept[0]}{kept[1]}" if kept[0] else ""),
         encoding="utf-8",
     )
 

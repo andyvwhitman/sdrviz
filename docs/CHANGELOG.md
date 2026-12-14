@@ -8,7 +8,7 @@ SPOT can now page back a week and ahead two weeks, by the day, by six hours or t
 - Station boards: a DIR column (N, E, S or W) on departures, arrivals and passing trains.
 - Station boards: direction chips filter the table, and ROUTES opens on a tap.
 - Frequencies: the editor's 24-hour key-up strip, on desktop and phone; a bar opens that day's page.
-- Frequencies on a phone: BACK and the system back close the editor without reopening it.
+- Frequencies on a phone: SAVE, CANCEL and DELETE sit above the status line, and BACK closes the editor for good.
 
 ## Sprint 8 · 2026-12-06
 Every page lost repeated readouts, placeholder dashes and labels that said the same thing twice, so each fact now appears once, where you act on it. The map gained state lines, major cities and larger station marks that stay visible when zoomed out, and every station name now opens its board. This changelog is new, and it is linked from the bottom of Settings.

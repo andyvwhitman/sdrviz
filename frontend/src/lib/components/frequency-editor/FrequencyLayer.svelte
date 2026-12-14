@@ -48,9 +48,12 @@
   }
 
   onMount(() => {
+    // the page underneath does not scroll while the layer is up (iOS would carry a swipe through to it)
+    document.documentElement.classList.add("fl-locked");
     history.pushState(MARK, "");
     addEventListener("popstate", popped);
     return () => {
+      document.documentElement.classList.remove("fl-locked");
       removeEventListener("popstate", popped);
       // closed from outside (a delete) while still on its own entry: do not leave the entry behind. After a
       // navigation (the menu) the browser is on a new entry, and going back would undo it.
@@ -64,5 +67,8 @@
 </div>
 
 <style>
-  .fl { position: fixed; top: var(--header-h); bottom: 0; left: 0; right: 0; z-index: 12; background: var(--bg-void); }
+  /* under the header and above the status line, which would otherwise sit over SAVE, CANCEL and DELETE */
+  .fl { position: fixed; top: var(--header-h); bottom: var(--status-h); left: 0; right: 0; z-index: 12; background: var(--bg-void); }
+  /* only the root locks: with the body locked too it becomes its own scroller and the sticky status line stops sticking */
+  :global(:root.fl-locked[data-layout]) { overflow: hidden; }
 </style>

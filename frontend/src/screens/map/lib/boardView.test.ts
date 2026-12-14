@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endpoint, estMark, passTime, PASS_LABEL, rowsFor, stateWord, stopCode, stopTimes, timeCell, trackCell } from "./boardView";
+import { directionsOf, endpoint, estMark, headsWay, passTime, PASS_LABEL, rowsFor, stateWord, stopCode, stopTimes, timeCell, trackCell } from "./boardView";
 
 const at = (hm: string) => `2026-11-13T${hm}:00-05:00`;
 
@@ -108,5 +108,18 @@ describe("passes", () => {
   it("has no passing rows without the parameter", () => {
     expect(rowsFor({ departures: [], arrivals: [] } as never, "passing")).toEqual([]);
     expect(rowsFor(null, "passing")).toEqual([]);
+  });
+});
+
+describe("direction", () => {
+  const row = (direction: "N" | "E" | "S" | "W" | null) => ({ direction }) as never;
+  it("offers only the directions on the board, in compass order", () => {
+    expect(directionsOf({ departures: [row("S"), row("N")], arrivals: [row(null)], passing: [row("W")] })).toEqual(["N", "S", "W"]);
+    expect(directionsOf(null)).toEqual([]);
+  });
+  it("filters by direction, or not at all", () => {
+    expect(headsWay({ direction: "N" }, "N")).toBe(true);
+    expect(headsWay({ direction: "S" }, "N")).toBe(false);
+    expect(headsWay({ direction: null }, null)).toBe(true);
   });
 });

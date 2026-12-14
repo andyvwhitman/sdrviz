@@ -154,6 +154,18 @@ def bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> float | None:
     return (degrees(atan2(dx, dy)) + 360) % 360
 
 
+def cardinal(degrees_true: float | None) -> str | None:
+    """The nearest of N, E, S and W to a bearing (45 degrees either side of each)."""
+    if degrees_true is None:
+        return None
+    return "NESW"[int(((degrees_true + 45) % 360) // 90)]
+
+
+def heading(a: tuple[float, float] | None, b: tuple[float, float] | None) -> str | None:
+    """N, E, S or W from point a to point b, as the crow flies; None when either is unknown or they coincide."""
+    return cardinal(bearing(*a, *b)) if a and b else None
+
+
 # A stop is on a shape when a vertex of it is this close; a shape's stretch between two stops is rejected when it is
 # this many times longer than the straight line (a loop or a branch, not the track between them).
 SNAP_M = 1000

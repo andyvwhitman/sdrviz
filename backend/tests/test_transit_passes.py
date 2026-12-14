@@ -191,3 +191,27 @@ def test_passing_through_the_service_takes_the_union_and_filters(provider, tmp_p
     assert [r.train for r in found.passing] == ["171"]
     assert service.station("t:C", at(8), passing=True, agency="nobody").passing == []
     assert service.station("t:C", at(8)).passing == []
+
+
+def test_board_rows_carry_the_direction_the_train_heads(provider):
+    """Directions come from the stops either side of the station: A to D runs due north."""
+    b = board(provider)
+    assert {r.direction for r in b.departures + b.arrivals + b.passing} == {"N"}
+
+
+def test_cardinal_directions():
+    from app.transit.geometry import cardinal, heading
+
+    bearings = (0, 44, 46, 135, 180, 226, 300, 359, None)
+    assert [cardinal(d) for d in bearings] == ["N", "N", "E", "S", "S", "W", "W", "N", None]
+    assert heading((39.0, -77.0), (39.0, -76.9)) == "E"
+    assert heading((39.0, -77.0), (39.0, -77.0)) is None and heading(None, (39.0, -77.0)) is None
+
+
+def test_an_amtrak_board_carries_directions_too(tmp_path):
+    """The Amtrak provider is a GTFS provider with live trains on top: its scheduled rows take the same directions."""
+    p = AmtrakerProvider(SourceConfig(id="amtrak", name="Amtrak", agency="Amtrak", kind="amtraker"), tmp_path)
+    p.static = GtfsStatic.from_zip(make_zip(PASS_FILES))
+    p.on_static_loaded()
+    b = board(p)
+    assert b.departures and {r.direction for r in b.departures + b.arrivals + b.passing} == {"N"}

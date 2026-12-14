@@ -1,7 +1,7 @@
 /** Pure helpers for the station board and the trip's stop rows: the merged time cell, state words, track, from/to. */
 
 import { BLANK } from "$lib/hud/fmt";
-import type { BoardRow, PassRow, StateBasis, StationBoard } from "$lib/types/transit";
+import type { BoardRow, Direction, PassRow, StateBasis, StationBoard } from "$lib/types/transit";
 import { hhmm } from "./transitView";
 
 
@@ -103,3 +103,15 @@ export const passTime = (scheduled: string | null | undefined, estimated: string
 
 /** The label of a pass row, always on screen, never in the style of a stop. */
 export const PASS_LABEL = "PASSES \u00B7 DOES NOT STOP";
+
+export const DIRECTIONS: readonly Direction[] = ["N", "E", "S", "W"];
+
+/** The directions any row of the board heads, in compass order: the filter offers only these. */
+export function directionsOf(board: Pick<StationBoard, "departures" | "arrivals" | "passing"> | null): Direction[] {
+  if (!board) return [];
+  const seen = new Set([...board.departures, ...board.arrivals, ...(board.passing ?? [])].map((r) => r.direction));
+  return DIRECTIONS.filter((d) => seen.has(d));
+}
+
+/** A row passes the direction filter (null: every direction). */
+export const headsWay = (row: Pick<BoardRow, "direction">, direction: Direction | null): boolean => !direction || row.direction === direction;

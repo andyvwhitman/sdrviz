@@ -139,7 +139,12 @@ export interface BoardRow {
   added?: boolean;
   /** the delay is implausible (over 12 h late or 30 min early) */
   delay_suspect?: boolean;
+  /** the way the train heads through the station */
+  direction?: Direction | null;
 }
+
+/** A compass point: the way a train heads through a station, from the stops either side of it. */
+export type Direction = "N" | "E" | "S" | "W";
 
 /** A train that runs through a station without stopping (`?passing=1`); its times are approximate. */
 export interface PassRow {
@@ -156,6 +161,7 @@ export interface PassRow {
   delay_s: number | null;
   state: "passed" | "upcoming";
   state_basis: StateBasis;
+  direction?: Direction | null;
   approx: true;
 }
 
@@ -310,6 +316,8 @@ export interface ApproachingQuery {
   radius_km?: number;
   ahead_min?: number;
   back_min?: number;
+  /** the window's moment, minutes from now (SPOT's time scrubber) */
+  offset_min?: number;
   agency?: string;
   limit?: number;
 }

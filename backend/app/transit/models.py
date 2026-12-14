@@ -162,6 +162,7 @@ class BoardRow(BaseModel):
     state: Literal["passed", "upcoming", "cancelled"]
     state_basis: Literal["position", "clock"] = "clock"  # position = from the train's fresh position; clock = estimated
     added: bool = False  # realtime shows this train but the schedule has no such trip
+    direction: Literal["N", "E", "S", "W"] | None = None  # the way the train heads through the station
 
     @computed_field
     @property
@@ -186,6 +187,7 @@ class PassRow(BaseModel):
     delay_s: int | None = None
     state: Literal["passed", "upcoming"]
     state_basis: Literal["position", "clock"] = "clock"
+    direction: Literal["N", "E", "S", "W"] | None = None  # the way the train heads through the station
     approx: bool = True
 
 

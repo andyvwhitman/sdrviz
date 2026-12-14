@@ -24,7 +24,7 @@ from .estimates import (
     next_leg,
     no_next_stop,
 )
-from .geometry import Bbox, Path, bounds, follow_shapes
+from .geometry import Bbox, Path, bounds, follow_shapes, heading
 from .gtfs_rt import AlertInfo, TripUpdate, VehiclePosition, parse_alerts, parse_trip_updates, parse_vehicle_positions
 from .gtfs_static import Trip as StaticTrip
 from .models import (
@@ -535,6 +535,7 @@ class GtfsProvider(Provider):
                         delay_s=time.delay_s,
                         state=self._pass_state(point, progress, shown, now),
                         state_basis=basis,
+                        direction=self._direction(legs[point.after].stop_id, legs[point.after + 1].stop_id),
                     )
                 )
         return rows
@@ -777,6 +778,12 @@ class GtfsProvider(Provider):
             alerts=self.alerts_for(now, stop_ids=members),
         )
 
+    def _direction(self, before: str | None, after: str | None) -> str | None:
+        """N, E, S or W: the way a train heads from one stop to another (its neighbours either side of the station)."""
+        stops = self.static.stops
+        point = lambda sid: (stops[sid].lat, stops[sid].lon) if sid in stops else None  # noqa: E731
+        return heading(point(before), point(after))
+
     def _added_rows(self, station_id: str, members: list[str], now: datetime, lo: datetime, hi: datetime):
         """Rows for trains the realtime feed adds to the schedule (nothing is scheduled, so the estimate stands in)."""
         feed, departures, arrivals = self.static, [], []
@@ -807,6 +814,9 @@ class GtfsProvider(Provider):
                                 estimated=at,
                                 state="cancelled" if u.skipped else ("passed" if at <= now else "upcoming"),
                                 added=True,
+                                direction=self._direction(
+                                    ends[max(index - 1, 0)].stop_id, ends[min(index + 1, len(ends) - 1)].stop_id
+                                ),
                             )
                         )
         return departures, arrivals
@@ -816,6 +826,7 @@ class GtfsProvider(Provider):
         times = feed.stop_times[trip_id]
         st = times[index]
         route = self._route_of(trip)
+        direction = self._direction(times[max(index - 1, 0)].stop_id, times[min(index + 1, len(times) - 1)].stop_id)
         live = self.update_for(trip_id, day) or self.position_for(trip_id, day)
         legs = self.legs(trip_id, day) if live else None
         if legs:  # realtime: estimates and state come from the same legs and progress as the trip page
@@ -863,6 +874,7 @@ class GtfsProvider(Provider):
                     track=self.track_for(trip_id, day, st.stop_id),
                     state=row_state,
                     state_basis=basis,
+                    direction=direction,
                 )
             )
 

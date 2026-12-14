@@ -23,6 +23,7 @@ from .estimates import (
     next_leg,
     no_next_stop,
 )
+from .geometry import heading
 from .gtfs_provider import GtfsProvider, interleave
 from .gtfs_rt import StopUpdate, TripUpdate
 from .models import (
@@ -356,6 +357,15 @@ class AmtrakerProvider(GtfsProvider):
             alerts=[Alert(header=a["message"]) for a in train.get("alerts", []) if a.get("message")],
         )
 
+    def _live_direction(self, stops: list[dict], index: int) -> str | None:
+        """N, E, S or W: the way the train heads through stop `index`, from the stops either side of it."""
+
+        def point(stop: dict) -> tuple[float, float] | None:
+            station = self.stations.get(stop["code"], {})
+            return (station["lat"], station["lon"]) if "lat" in station else None
+
+        return heading(point(stops[max(index - 1, 0)]), point(stops[min(index + 1, len(stops) - 1)]))
+
     def _added_rows(self, station_id: str, members: list[str], now: datetime, lo: datetime, hi: datetime):
         """Live trains that match no scheduled trip (extra sections, reroutes): rows straight from Amtraker."""
         matched = {train["trainID"] for train, _ in self._matched.values()}
@@ -395,6 +405,7 @@ class AmtrakerProvider(GtfsProvider):
                             state="passed" if done else "upcoming",
                             state_basis=basis,
                             added=True,
+                            direction=self._live_direction(stops, index),
                         )
                     )
         return departures, arrivals

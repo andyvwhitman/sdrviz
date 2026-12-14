@@ -1,5 +1,15 @@
 # Changelog
 
+## Sprint 8 update · 2026-12-13
+SPOT can now page back a week and ahead two weeks, by the day, by six hours or to a picked date and time, and the window stays on the moment you chose. Station boards say which way each train heads, filter by direction, and keep their routes folded away until asked. The frequency editor shows the 24-hour key-up strip again, and on a phone it closes and works as it should.
+
+- SPOT: −1D, −6H, +6H and +1D steps and a date and time readout that opens a picker.
+- SPOT: away from now, rows lead with their clock and day, and the timetable fills days the live feed cannot reach.
+- Station boards: a DIR column (N, E, S or W) on departures, arrivals and passing trains.
+- Station boards: direction chips filter the table, and ROUTES opens on a tap.
+- Frequencies: the editor's 24-hour key-up strip, on desktop and phone; a bar opens that day's page.
+- Frequencies on a phone: BACK and the system back close the editor without reopening it.
+
 ## Sprint 8 · 2026-12-06
 Every page lost repeated readouts, placeholder dashes and labels that said the same thing twice, so each fact now appears once, where you act on it. The map gained state lines, major cities and larger station marks that stay visible when zoomed out, and every station name now opens its board. This changelog is new, and it is linked from the bottom of Settings.
 

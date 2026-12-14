@@ -22,6 +22,7 @@
   import { type Outcome, bodyFrom, deleteCopy, deleteMatches, draftFrom, emptyDraft, identityOf, isDirty, newId, parseTarget, targetReadout, titleOf, validate, weekReadout, type Draft, type Errors } from "./editorForm";
   import { glyphFor, nodeColumns, stateWord } from "./nodes";
   import SlotSwitch from "./SlotSwitch.svelte";
+  import ActivityStrip from "./ActivityStrip.svelte";
 
 
   interface Props {
@@ -37,8 +38,10 @@
     openPage?: boolean;
     /** the node Live Ops is listening to: the bar says so when the frequency is not on it */
     listenedFeedId?: string;
+    /** the 24-hour key-up strip (the Frequencies page; Live Ops has its own in the pane) */
+    activity?: boolean;
   }
-  let { frequencyId, variant, onclose, ondone, onopen, openPage = true, listenedFeedId }: Props = $props();
+  let { frequencyId, variant, onclose, ondone, onopen, openPage = true, listenedFeedId, activity = false }: Props = $props();
 
   const isAdd = $derived(frequencyId === null);
   const freq = $derived(frequencyId ? frequencies.byId(frequencyId) : undefined);
@@ -265,6 +268,7 @@
       </section>
     {:else if freq}
       <p class="fe__ident">{identityOf(freq)}</p>
+      {#if activity}<ActivityStrip frequencyId={freq.id} narrow={variant === "layer"} />{/if}
     {:else}
       <p class="fe__ident">{frequencies.failed ? "COULD NOT LOAD" : "— — —"}</p>
     {/if}

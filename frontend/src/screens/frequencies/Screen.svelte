@@ -171,7 +171,7 @@
       {/if}
     </div>
     {#if editing}
-      <FrequencyLayer frequencyId={editId} onclose={() => openEditor(null)} ondone={done} onopen={(id) => openEditor(id)} />
+      <FrequencyLayer frequencyId={editId} onclose={() => openEditor(null)} ondone={done} onopen={(id) => openEditor(id)} activity />
     {/if}
   </div>
 {:else}

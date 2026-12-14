@@ -16,46 +16,51 @@
     onopen?: (id: string) => void;
     openPage?: boolean;
     listenedFeedId?: string;
+    /** the 24-hour key-up strip under the identity line */
+    activity?: boolean;
   }
-  let { frequencyId, onclose, ondone, onopen, openPage = true, listenedFeedId }: Props = $props();
+  let { frequencyId, onclose, ondone, onopen, openPage = true, listenedFeedId, activity = false }: Props = $props();
 
   let editor = $state<ReturnType<typeof FrequencyEditor>>();
-  /** the history entry this layer pushed is still on the stack */
-  let pushed = false;
+  const MARK = { frequencyEditor: true };
+  /** the history entry this layer pushed is the one the browser is on */
+  const onOwnEntry = (): boolean => (history.state as typeof MARK | null)?.frequencyEditor === true;
 
-  /** Leave the layer: take the entry off the stack if it is still there, then tell the opener. */
+  /**
+   * Leave the layer. Its own entry comes off the stack first, and the opener hears only once the browser has
+   * landed on the entry below: closing earlier would strip `?edit=` from the entry being left, and the Back would
+   * land on one that still has it, reopening the layer.
+   */
   function leave(): void {
     removeEventListener("popstate", popped);
-    if (pushed) {
-      pushed = false;
+    if (onOwnEntry()) {
+      addEventListener("popstate", () => onclose(), { once: true });
       history.back();
+    } else {
+      onclose();
     }
-    onclose();
   }
 
   /** The system Back: leave, unless there are unsaved details, in which case the layer stays and asks. */
   function popped(): void {
-    pushed = false;
-    if (editor?.isDirtyNow()) {
-      history.pushState({ frequencyEditor: true }, "");
-      pushed = true;
-    }
+    if (editor?.isDirtyNow()) history.pushState(MARK, "");
     editor?.requestClose(leave);
   }
 
   onMount(() => {
-    history.pushState({ frequencyEditor: true }, "");
-    pushed = true;
+    history.pushState(MARK, "");
     addEventListener("popstate", popped);
     return () => {
       removeEventListener("popstate", popped);
-      if (pushed) history.back(); // closed from outside (a delete): do not leave an entry behind
+      // closed from outside (a delete) while still on its own entry: do not leave the entry behind. After a
+      // navigation (the menu) the browser is on a new entry, and going back would undo it.
+      if (onOwnEntry()) history.back();
     };
   });
 </script>
 
 <div class="fl" role="dialog" aria-modal="true" aria-label="Edit frequency">
-  <FrequencyEditor bind:this={editor} {frequencyId} variant="layer" onclose={leave} ondone={(outcome, id) => ondone(outcome, id)} {onopen} {openPage} {listenedFeedId} />
+  <FrequencyEditor bind:this={editor} {frequencyId} variant="layer" onclose={leave} ondone={(outcome, id) => ondone(outcome, id)} {onopen} {openPage} {listenedFeedId} {activity} />
 </div>
 
 <style>

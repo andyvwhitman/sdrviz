@@ -30,5 +30,5 @@
 </script>
 
 <aside class="fr-drawer br br--line" aria-label="Edit frequency">
-  <FrequencyEditor bind:this={editor} {frequencyId} variant="drawer" {onclose} {ondone} {onopen} />
+  <FrequencyEditor bind:this={editor} {frequencyId} variant="drawer" {onclose} {ondone} {onopen} activity />
 </aside>

@@ -19,8 +19,9 @@
   }
   let { next, empty, pending, after = null }: Props = $props();
 
-  /** "NEXT AT SPOT", or "FIRST AFTER 21:30 · IN 1 H 12" for a scrolled window */
-  const label = $derived(!after ? "NEXT AT SPOT" : next ? `FIRST AFTER ${after} · IN ${etaText({ ...next, approx: false })}` : `AFTER ${after}`);
+  /** "NEXT AT SPOT", or "FIRST AFTER 21:30 · IN 1 H 12" for a scrolled window (a day or more away, the day says it) */
+  const soon = $derived(!!next && next.remainingS >= 0 && next.remainingS < 86_400);
+  const label = $derived(!after ? "NEXT AT SPOT" : next && soon ? `FIRST AFTER ${after} · IN ${etaText({ ...next, approx: false })}` : next ? `FIRST AFTER ${after}` : `AFTER ${after}`);
   const big = $derived(pending || !next ? BLANK : after ? `${next.approx ? "~" : ""}${hhmm(next.train.eta)}` : etaText(next));
 </script>
 
@@ -58,7 +59,7 @@
   .nx__basis { grid-area: basis; display: flex; align-items: center; gap: 8px; white-space: nowrap; font: 400 var(--fs-11)/1.4 var(--font-data); color: var(--ink-2); }
   @media (min-width: 900px) {
     .nx__big { font-size: var(--fs-48); }
-    .nx { display: flex; align-items: baseline; gap: 20px; padding: 12px var(--margin-x); }
+    .nx { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 12px var(--margin-x); }
     .nx__text { display: flex; align-items: baseline; gap: 12px; }
   }
 </style>

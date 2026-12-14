@@ -18,7 +18,7 @@
   import TrainRows from "./TrainRows.svelte";
   import { armNames, bearingOf, parseLatLon, sortRows, type Row } from "./spot";
   import { spotStore as store, type Spot } from "./spot.svelte";
-  import { clockAt, horizonText, inWindow, windowOf } from "./timeline";
+  import { clampOffset, clockAt, horizonText, inWindow, whenAt, windowOf } from "./timeline";
   import "./spot.css";
 
   const NEAR_STATION_KM = 3;
@@ -102,12 +102,17 @@
   // ---- what the table shows
   const trains = $derived((store.data?.trains ?? []).filter((t) => !store.agency || t.agency === store.agency));
   /** every loaded train (the timeline draws them all) */
-  const all = $derived(sortRows(trains, store.elapsedS));
   const win = $derived(windowOf(store.offsetMin, store.horizonMin));
+  const all = $derived(sortRows(trains, store.elapsedS, win.live));
   /** the trains inside the window (the hero and the table) */
   const rows = $derived({ passed: all.passed.filter((r) => inWindow(r, win)), coming: all.coming.filter((r) => inWindow(r, win)) });
-  const next = $derived<Row | null>(rows.coming.find((r) => r.group === "coming" && r.remainingS >= win.fromS) ?? null);
-  const fromClock = $derived(win.live ? null : clockAt(store.now, store.offsetMin));
+  /** the hero's train: the next one coming, or away from now the first in the window, whether or not it has passed */
+  const next = $derived<Row | null>(
+    win.live ? (rows.coming.find((r) => r.group === "coming" && r.remainingS >= win.fromS) ?? null) : ([...rows.passed, ...rows.coming].find((r) => r.remainingS >= win.fromS) ?? null),
+  );
+  /** how many the count line names: those coming, or away from now every train in the window */
+  const counted = $derived(win.live ? rows.coming.length : rows.passed.length + rows.coming.length);
+  const fromClock = $derived(win.live ? null : whenAt(store.now, store.offsetMin));
   const windowText = $derived(win.live ? `NEXT ${horizonText(store.horizonMin)}` : `${fromClock}–${clockAt(store.now, store.offsetMin + store.horizonMin)}`);
   const agencies = $derived([...new Set((store.data?.trains ?? []).map((t) => t.agency))].sort());
   const line = $derived(store.data?.position.nearest_line ?? null);
@@ -136,7 +141,7 @@
   }
   /** a tap on the timeline opens that train's row in the table (moving the window to it first), and brings it into view */
   function openRow(row: Row): void {
-    if (!inWindow(row, win)) store.offsetMin = Math.max(-60, Math.round(row.remainingS / 60) - 5);
+    if (!inWindow(row, win)) store.offsetMin = clampOffset(Math.round(row.remainingS / 60) - 5, store.horizonMin, store.baseMin);
     expanded = expanded === row.train.key ? null : row.train.key;
     if (expanded) requestAnimationFrame(() => document.querySelector(`[data-key="${CSS.escape(row.train.key)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
   }
@@ -169,6 +174,8 @@
         <Timeline
           rows={[...all.passed, ...all.coming]}
           bind:offsetMin={store.offsetMin}
+          baseMin={store.baseMin}
+          onmove={(minutes) => store.moveTo(minutes)}
           horizonMin={store.horizonMin}
           nowMs={store.now}
           leftArm={arms.left}
@@ -180,10 +187,10 @@
     {/if}
   </div>
 
-  {#if store.spot && (rows.coming.length || agencies.length > 1)}
+  {#if store.spot && (counted || agencies.length > 1)}
     <div class="sp__filters">
-      {#if rows.coming.length}
-        <span class="sp__count">{rows.coming.length} {rows.coming.length === 1 ? "TRAIN" : "TRAINS"} · {windowText}</span>
+      {#if counted}
+        <span class="sp__count">{counted} {counted === 1 ? "TRAIN" : "TRAINS"} · {windowText}</span>
       {/if}
       {#if agencies.length > 1}
         <label class="sp__opr">
@@ -202,6 +209,6 @@
   {/if}
 
   {#if rows.passed.length || rows.coming.length}
-    <TrainRows {rows} {selected} bind:expanded onselect={(key) => (selected = key)} />
+    <TrainRows {rows} {selected} bind:expanded away={!win.live} onselect={(key) => (selected = key)} />
   {/if}
 </div>

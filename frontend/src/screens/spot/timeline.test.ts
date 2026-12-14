@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampOffset, fittingTags, horizonText, inWindow, pxPerMinute, tickSteps, windowOf } from "./timeline";
+import { BASE_AHEAD_MIN, BASE_BACK_MIN, baseFor, clampMoment, clampOffset, dayAt, fittingTags, horizonText, inWindow, pxPerMinute, tickSteps, whenAt, windowLoaded, windowOf } from "./timeline";
 
 describe("timeline", () => {
   it("makes the window from the scrolled moment, keeping just-passed trains only at now", () => {
@@ -39,5 +39,26 @@ describe("timeline", () => {
   it("draws a tag only where it clears the last one", () => {
     expect(fittingTags([0, 30, 70, 100, 200], 66)).toEqual([0, 2, 4]);
     expect(fittingTags([], 66)).toEqual([]);
+  });
+});
+
+describe("other times and days", () => {
+  it("clamps an offset to the range loaded around a moved base", () => {
+    expect(clampOffset(-200, 60, 0)).toBe(-60);
+    expect(clampOffset(1500, 60, 1440)).toBe(1500);
+    expect(clampOffset(9999, 60, 1440)).toBe(1440 + 360 - 60);
+  });
+  it("knows when a window is outside the loaded range, and loads from the window's start", () => {
+    expect(windowLoaded(120, 60, 0)).toBe(true);
+    expect(windowLoaded(330, 60, 0)).toBe(false);
+    expect(baseFor(1447)).toBe(1440);
+    expect(baseFor(-99999)).toBe(-BASE_BACK_MIN);
+    expect(clampMoment(BASE_AHEAD_MIN + 5)).toBe(BASE_AHEAD_MIN);
+  });
+  it("names the day of a moment on another day, and only then", () => {
+    const noon = Date.parse("2026-12-12T12:00:00-05:00");
+    expect(dayAt(noon, 60)).toBe("");
+    expect(dayAt(noon, 24 * 60)).toBe("SUN 13 DEC");
+    expect(whenAt(noon, -24 * 60)).toBe("FRI 11 DEC 12:00");
   });
 });

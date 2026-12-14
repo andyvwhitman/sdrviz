@@ -70,6 +70,29 @@ describe("SpotStore", () => {
     expect(approachingCalls().length).toBe(before + 1);
   });
 
+  it("moves to another day by loading around it, and back to now", async () => {
+    const store = new SpotStore();
+    const stop = store.start();
+    store.setSpot({ lat: 39, lon: -76, source: "typed" });
+    await vi.advanceTimersByTimeAsync(0);
+    const before = approachingCalls().length;
+    store.moveTo(120); // inside the loaded range: the tape scrolls, nothing is asked
+    expect([store.offsetMin, store.baseMin, approachingCalls().length]).toEqual([120, 0, before]);
+    store.moveTo(-1447); // yesterday: the range moves there and loads
+    await vi.advanceTimersByTimeAsync(0);
+    expect([store.offsetMin, store.baseMin]).toEqual([-1447, -1455]);
+    expect(approachingCalls().at(-1)!.searchParams.get("offset_min")).toBe("-1455");
+    await vi.advanceTimersByTimeAsync(120_000); // away from now the window keeps its moment as the clock runs
+    expect(store.offsetMin).toBeCloseTo(-1449, 5);
+    expect(store.baseMin).toBeCloseTo(-1457, 5);
+    expect(approachingCalls().at(-1)!.searchParams.get("offset_min")).toBe("-1457");
+    store.moveTo(0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect([store.offsetMin, store.baseMin]).toEqual([0, 0]);
+    expect(approachingCalls().at(-1)!.searchParams.get("offset_min")).toBe("0");
+    stop();
+  });
+
   it("changes the window without asking again, keeping its start inside the loaded range", async () => {
     const store = new SpotStore();
     const stop = store.start();

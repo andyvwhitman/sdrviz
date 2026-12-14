@@ -107,10 +107,13 @@ export interface Rows {
   coming: Row[];
 }
 
-/** Sort and group trains for the table. Trains with no ETA, and schedule-only trains long overdue, are dropped. */
-export function sortRows(trains: readonly ApproachingTrain[], elapsedS: number): Rows {
+/**
+ * Sort and group trains for the table. Trains with no ETA are dropped, and so, at now, are schedule-only trains long
+ * overdue (they never showed up). Browsing another time (`live` false) keeps them: there they are the timetable.
+ */
+export function sortRows(trains: readonly ApproachingTrain[], elapsedS: number, live = true): Rows {
   const rows = trains.filter((t) => t.eta_in_s !== null).map((t) => rowOf(t, elapsedS));
-  const passed = rows.filter((r) => r.group === "passed" && !(r.basis === "scheduled" && r.remainingS <= -OVERDUE_LIMIT_S));
+  const passed = rows.filter((r) => r.group === "passed" && !(live && r.basis === "scheduled" && r.remainingS <= -OVERDUE_LIMIT_S));
   const coming = rows.filter((r) => r.group !== "passed");
   passed.sort((a, b) => a.remainingS - b.remainingS);
   coming.sort((a, b) => a.remainingS - b.remainingS);
@@ -120,6 +123,7 @@ export function sortRows(trains: readonly ApproachingTrain[], elapsedS: number):
 const minutes = (seconds: number): number => Math.max(1, Math.round(Math.abs(seconds) / 60));
 
 function hoursMinutes(min: number): string {
+  if (min >= 48 * 60) return `${Math.floor(min / 1440)} D ${Math.floor((min % 1440) / 60)} H`; // days away: the scrubber
   return min < 120 ? `${min} MIN` : `${Math.floor(min / 60)} H ${String(min % 60).padStart(2, "0")}`;
 }
 

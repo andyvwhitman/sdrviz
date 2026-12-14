@@ -200,8 +200,9 @@ def trains_near(provider: "GtfsProvider", spot: Spot) -> list[ApproachingTrain]:
     vehicles = provider.vehicles(spot.now)
     by_gid = {v.trip_id: v for v in vehicles if v.trip_id}
     stations = StationsOnShapes(spot)
-    today = spot.now.astimezone(feed.timezone).date()
-    active = {d: feed.services_on(d) for d in (today - timedelta(days=1), today, today + timedelta(days=1))}
+    # the service days around the window, wherever it is (the time scrubber can move it days away from now)
+    middle = (spot.lo + (spot.hi - spot.lo) / 2).astimezone(feed.timezone).date()
+    active = {d: feed.services_on(d) for d in (middle - timedelta(days=1), middle, middle + timedelta(days=1))}
     rows = []
     for shape_id, shape in near.items():
         for trip_id in provider.shape_trips()[shape_id]:

@@ -13,6 +13,7 @@
   import type { Trip } from "$lib/types/transit";
   import Delay from "../map/Delay.svelte";
   import { delayCell, hhmm } from "../map/lib/transitView";
+  import { dayAt } from "./timeline";
   import FreshMark from "./FreshMark.svelte";
   import { basisLine, directionText, positionAge, rowEta, stopWord, type Row, type Rows } from "./spot";
 
@@ -22,8 +23,10 @@
     /** the key of the row open in place */
     expanded: string | null;
     onselect: (key: string | null) => void;
+    /** browsing another time: rows lead with their clock and day, all of them shown, and no NOW divider */
+    away?: boolean;
   }
-  let { rows, selected, expanded = $bindable(), onselect }: Props = $props();
+  let { rows, selected, expanded = $bindable(), onselect, away = false }: Props = $props();
 
   /** a phone shows only the latest passed rows */
   const PASSED_SHOWN = 2;
@@ -35,7 +38,7 @@
     return () => query.removeEventListener("change", change);
   });
   let allPassed = $state(false);
-  const hidden = $derived(wide || allPassed ? 0 : Math.max(0, rows.passed.length - PASSED_SHOWN));
+  const hidden = $derived(wide || allPassed || away ? 0 : Math.max(0, rows.passed.length - PASSED_SHOWN));
   const passed = $derived(hidden ? rows.passed.slice(hidden) : rows.passed);
 
   const tripId = (row: Row): string => row.train.trip_id ?? row.train.vehicle_id ?? "";
@@ -49,6 +52,9 @@
     return names.length ? names : [BLANK];
   };
   const at = (row: Row): string => (row.group === "overdue" ? BLANK : `${row.approx ? "~" : ""}${hhmm(row.train.eta)}`);
+  /** the day of a row when it is not today's: "SUN 20" ("TODAY" when it is) */
+  const dayOf = (row: Row): string =>
+    row.train.eta ? dayAt(Date.now(), (Date.parse(row.train.eta) - Date.now()) / 60_000).split(" ").slice(0, 2).join(" ") || "TODAY" : "";
   const miles = (row: Row): string => (row.train.to_go_km == null ? BLANK : `${row.basis === "tracked" ? "" : "≈"}${(row.train.to_go_km * 0.621371).toFixed(1)} MI`);
   const late = (row: Row): boolean => delayCell(row.train.delay_s).tone === "late";
 
@@ -99,8 +105,8 @@
     onblur={() => onselect(null)}
   >
     <span class="tr__when">
-      <span class="tr__eta">{rowEta(row)}</span>
-      <span class="tr__at">{at(row)}</span>
+      <span class="tr__eta">{away ? at(row) : rowEta(row)}</span>
+      <span class="tr__at">{away ? dayOf(row) : at(row)}</span>
     </span>
     <span class="tr__id">
       <span class="tr__train">{row.tag}</span>
@@ -140,15 +146,15 @@
 
 <div class="tb">
   <div class="tb__cols" aria-hidden="true">
-    <span>ETA</span><span>AT</span><span>TRAIN</span><span>DIR</span><span>STOPS</span><span>OPERATOR</span><span>FROM <Glyph name="arrow-right" /> TO</span><span>DIST</span><span>DELAY</span><span>BASIS</span><span></span>
+    <span>{away ? "TIME" : "ETA"}</span><span>{away ? "DAY" : "AT"}</span><span>TRAIN</span><span>DIR</span><span>STOPS</span><span>OPERATOR</span><span>FROM <Glyph name="arrow-right" /> TO</span><span>DIST</span><span>DELAY</span><span>BASIS</span><span></span>
   </div>
   {#if hidden}
     <button type="button" class="tb__more" onclick={() => (allPassed = true)}>+{hidden} EARLIER</button>
   {/if}
   {#each passed as row (row.train.key)}
-    {@render line(row, true)}
+    {@render line(row, !away)}
   {/each}
-  <div class="tb__now" role="separator"><span>NOW</span></div>
+  {#if !away}<div class="tb__now" role="separator"><span>NOW</span></div>{/if}
   {#each rows.coming as row (row.train.key)}
     {@render line(row, false)}
   {/each}
@@ -214,7 +220,7 @@
     .tr__dist, .tr__delay { font: 400 var(--fs-11)/1 var(--font-data); color: var(--ink-2); }
     .tr__late, .tr__bw { display: none; }
     .tr__basis { font: 400 var(--fs-11)/1 var(--font-data); color: var(--ink-2); }
-    .tr__route { display: block; }
+    .tr__route { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tr__eta { font-size: var(--fs-24); }
     .tr.is-dim .tr__eta { font-size: var(--fs-15); }
   }

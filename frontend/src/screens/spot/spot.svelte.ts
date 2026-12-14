@@ -2,7 +2,7 @@ import { api } from "$lib/api/client";
 import { TRANSIT_POLL_MS } from "$lib/hud/transitChips";
 import type { Approaching, Stop } from "$lib/types/transit";
 import { type LatLon, validLatLon } from "./spot";
-import { RANGE_AHEAD_MIN, RANGE_BACK_MIN, clampOffset } from "./timeline";
+import { RANGE_AHEAD_MIN, RANGE_BACK_MIN, baseFor, clampMoment, clampOffset, windowLoaded } from "./timeline";
 
 /** Where a spot came from; the spot bar says so. */
 export type SpotSource = "gps" | "station" | "typed" | "link";
@@ -51,6 +51,8 @@ export class SpotStore {
   horizonMin = $state<number>(60);
   /** where the timeline is scrolled: minutes from now to the start of the window; 0 follows now */
   offsetMin = $state(0);
+  /** the moment the loaded range is around (minutes from now; 0 is now): moved by paging and by a picked date */
+  baseMin = $state(0);
   /** operator filter, an agency name; null shows all */
   agency = $state<string | null>(null);
   now = $state(Date.now());
@@ -72,7 +74,7 @@ export class SpotStore {
     const saved = readSaved();
     this.recent = saved.recent;
     if (!this.spot && saved.last) this.spot = saved.last;
-    this.#tick = setInterval(() => (this.now = Date.now()), 1000);
+    this.#tick = setInterval(() => this.#advance(Date.now()), 1000);
     document.addEventListener("visibilitychange", this.#visibility);
     void this.refresh();
     void this.#loadStops(this.spot?.lat ?? DEFAULT_REGION.lat, this.spot?.lon ?? DEFAULT_REGION.lon);
@@ -128,7 +130,41 @@ export class SpotStore {
   /** A new window length; the start stays put (inside the loaded range). No request: the data covers it. */
   setHorizon(minutes: number): void {
     this.horizonMin = minutes;
-    this.offsetMin = this.offsetMin && clampOffset(this.offsetMin, minutes);
+    this.offsetMin = this.offsetMin && clampOffset(this.offsetMin, minutes, this.baseMin);
+  }
+
+  /**
+   * Move the window to start `minutes` from now (any day in reach). Inside the loaded range the timeline just
+   * scrolls; outside it the range moves there and loads again. 0 is now, and follows it.
+   */
+  /**
+   * Move the clock on. At now the window follows it; away from now the window stays on its moment (a picked 08:00
+   * stays 08:00), so the offset and the range, both counted from now, shift back by the time that passed.
+   */
+  #advance(at: number): void {
+    if (this.offsetMin !== 0) {
+      const passed = (at - this.now) / 60_000;
+      this.offsetMin -= passed;
+      this.baseMin -= passed;
+    }
+    this.now = at;
+  }
+
+  moveTo(minutes: number): void {
+    const target = clampMoment(minutes);
+    if (target === 0) {
+      this.offsetMin = 0;
+      if (this.baseMin !== 0) {
+        this.baseMin = 0;
+        void this.refresh();
+      }
+      return;
+    }
+    if (!windowLoaded(target, this.horizonMin, this.baseMin)) {
+      this.baseMin = baseFor(target);
+      void this.refresh();
+    }
+    this.offsetMin = clampOffset(target, this.horizonMin, this.baseMin);
   }
 
   /** Ask the browser where the user is; denial and absence are states, not errors. */
@@ -157,12 +193,12 @@ export class SpotStore {
       this.loading = this.data === null;
       try {
         const data = await api.transit.approaching(
-          { lat: spot.lat, lon: spot.lon, ahead_min: RANGE_AHEAD_MIN, back_min: RANGE_BACK_MIN, limit: LIMIT },
+          { lat: spot.lat, lon: spot.lon, ahead_min: RANGE_AHEAD_MIN, back_min: RANGE_BACK_MIN, offset_min: Math.round(this.baseMin), limit: LIMIT },
           abort.signal,
         );
         this.data = data;
         this.fetchedAt = Date.now();
-        this.now = this.fetchedAt;
+        this.#advance(this.fetchedAt);
         this.failed = false;
       } catch (error) {
         if (abort.signal.aborted) return; // superseded by a newer request or the page closed

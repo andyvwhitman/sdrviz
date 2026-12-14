@@ -420,6 +420,15 @@ def test_offset_moves_the_window_but_not_now(live, provider):
     assert [r.train for r in later.trains] == []  # the fixture's trains are all within the hour
 
 
+def test_offset_reaches_other_days_from_the_timetable(live, provider):
+    """The scrubber can move the window days away: the search follows the window's service days, not today's."""
+    week = 7 * 24 * 60
+    for offset in (week, -week):
+        moved = live.approaching(*SPOT, now=NOW, offset_min=offset, ahead_min=60, back_min=10)
+        assert [r.train for r in moved.trains] == ["100", "171"], offset
+        assert all(r.eta and abs(r.eta - NOW - timedelta(minutes=offset)) < timedelta(hours=1) for r in moved.trains)
+
+
 def test_untimed_trains_follow_the_timed_ones(live, provider):
     provider.positions = parse_vehicle_positions(position("", 39.08, bearing=0, speed=0))
     result = live.approaching(*SPOT, now=NOW)
@@ -461,7 +470,7 @@ def test_the_endpoint_returns_the_documented_shape(client, live, frozen):
 def test_the_endpoint_checks_its_parameters(client, live):
     for query in ("lat=91&lon=0", "lat=0&lon=181", "lat=0", "lat=0&lon=0&radius_km=0", "lat=0&lon=0&radius_km=26",
                   "lat=0&lon=0&ahead_min=0", "lat=0&lon=0&back_min=61", "lat=0&lon=0&limit=501",
-                  "lat=0&lon=0&offset_min=-361", "lat=0&lon=0&offset_min=721"):  # fmt: skip
+                  "lat=0&lon=0&offset_min=-10081", "lat=0&lon=0&offset_min=20161"):  # fmt: skip
         assert client.get(f"/api/transit/approaching?{query}").status_code == 422, query
 
 
